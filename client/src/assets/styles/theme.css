@@ -1,0 +1,17 @@
+:root{
+
+    --radius-sm:8px;
+    --radius-md:12px;
+    --radius-lg:18px;
+
+    --transition-fast:.15s;
+    --transition:.25s;
+    --transition-slow:.35s;
+
+    --shadow-sm:0 4px 10px rgba(0,0,0,.08);
+
+    --shadow-md:0 12px 30px rgba(0,0,0,.12);
+
+    --shadow-lg:0 20px 45px rgba(0,0,0,.18);
+
+}

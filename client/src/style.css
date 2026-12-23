@@ -1,0 +1,328 @@
+@import "tailwindcss";
+
+@plugin "daisyui";
+
+/* ===========================
+   Base
+=========================== */
+
+body {
+  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -0.15px;
+}
+
+h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* ===========================
+   Inputs / Selects / Textareas
+=========================== */
+
+/* ===========================
+   Inputs / Selects / Textareas
+=========================== */
+
+.input,
+.textarea,
+.select {
+  background-color: hsl(var(--b2));
+  color: hsl(var(--bc));
+  border: 1px solid hsl(var(--bc) / 0.16);
+
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.input:hover,
+.textarea:hover,
+.select:hover {
+  background-color: hsl(var(--b1));
+  border-color: hsl(var(--bc) / 0.28);
+}
+
+.input:focus,
+.textarea:focus,
+.select:focus,
+.input:focus-within {
+  background-color: hsl(var(--b1));
+  border-color: hsl(var(--p)) !important;
+  box-shadow: 0 0 0 3px hsl(var(--p) / 0.1);
+  outline: none;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: hsl(var(--bc) / 0.48);
+}
+
+/* ===========================
+   Select / Dropdown Options
+=========================== */
+
+.select {
+  background-color: hsl(var(--b1));
+  color: hsl(var(--bc));
+}
+
+.select option {
+  background-color: hsl(var(--b1));
+  color: hsl(var(--bc));
+}
+
+/* Light mode */
+[data-theme="light"] .select,
+[data-theme="light"] .select option {
+  background-color: #ffffff;
+  color: #111827;
+}
+
+/* Dark mode */
+[data-theme="dark"] .select,
+[data-theme="dark"] .select option {
+  background-color: #1f252d;
+  color: #f8fafc;
+}
+/* Premium form controls */
+
+.input-modern,
+.textarea-modern,
+.select-modern {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.input-modern:hover,
+.textarea-modern:hover,
+.select-modern:hover {
+  border-color: hsl(var(--p));
+}
+
+.input-modern:focus,
+.textarea-modern:focus,
+.select-modern:focus {
+  border-color: hsl(var(--p));
+  box-shadow: 0 0 0 4px hsl(var(--p) / 0.15);
+  transform: translateY(-1px);
+}
+
+/* ===========================
+   Cards
+=========================== */
+
+.card-modern {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
+  border-radius: 14px;
+}
+
+.card-modern:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.1);
+}
+
+/* ===========================
+   Buttons
+=========================== */
+
+.btn-modern {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.btn-modern:hover {
+  transform: translateY(-1px);
+}
+
+.btn-modern:active {
+  transform: scale(0.98);
+}
+
+/* ===========================
+   Layout
+=========================== */
+
+/* ===========================
+   Standard Page Layout
+=========================== */
+
+.page-container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 28px 24px 40px;
+}
+
+@media (max-width: 1024px) {
+  .page-container {
+    padding: 24px 20px 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-container {
+    padding: 20px 16px 32px;
+  }
+}
+/* ===========================
+   Scrollbar
+=========================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: hsl(var(--b2));
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(var(--p) / 0.75);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--p));
+}
+
+/* ===========================
+   Animations
+=========================== */
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: 0.25s;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.modal-enter-active,
+.modal-leave-active {
+  transition: 0.25s;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+/* ========================================
+   FORM CONTROLS — LIGHT / DARK
+======================================== */
+
+/* Light mode */
+[data-theme="light"] .input,
+[data-theme="light"] .textarea,
+[data-theme="light"] .select {
+  background-color: #ffffff !important;
+  border: 1px solid #d8dee8 !important;
+  color: #111827 !important;
+
+  border-radius: 10px;
+
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    0 0 0 1px rgba(15, 23, 42, 0.015);
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+/* Light hover */
+[data-theme="light"] .input:hover,
+[data-theme="light"] .textarea:hover,
+[data-theme="light"] .select:hover {
+  border-color: #aeb8c7 !important;
+}
+
+/* Light focus */
+[data-theme="light"] .input:focus,
+[data-theme="light"] .textarea:focus,
+[data-theme="light"] .select:focus,
+[data-theme="light"] .input:focus-within {
+  background-color: #ffffff !important;
+  border-color: #6366f1 !important;
+
+  box-shadow:
+    0 0 0 3px rgba(99, 102, 241, 0.12),
+    0 1px 2px rgba(15, 23, 42, 0.04) !important;
+
+  outline: none !important;
+}
+
+/* Placeholder */
+[data-theme="light"] .input::placeholder,
+[data-theme="light"] .textarea::placeholder {
+  color: #9ca3af !important;
+}
+
+/* Dark mode */
+[data-theme="dark"] .input,
+[data-theme="dark"] .textarea,
+[data-theme="dark"] .select {
+  background-color: #1d242d !important;
+  border: 1px solid #303946 !important;
+  color: #f3f4f6 !important;
+
+  border-radius: 10px;
+
+  box-shadow: none;
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+
+/* Dark hover */
+[data-theme="dark"] .input:hover,
+[data-theme="dark"] .textarea:hover,
+[data-theme="dark"] .select:hover {
+  border-color: #465263 !important;
+}
+
+/* Dark focus */
+[data-theme="dark"] .input:focus,
+[data-theme="dark"] .textarea:focus,
+[data-theme="dark"] .select:focus,
+[data-theme="dark"] .input:focus-within {
+  border-color: #6366f1 !important;
+
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16) !important;
+
+  outline: none !important;
+}
+
+/* Dark placeholder */
+[data-theme="dark"] .input::placeholder,
+[data-theme="dark"] .textarea::placeholder {
+  color: #778293 !important;
+}

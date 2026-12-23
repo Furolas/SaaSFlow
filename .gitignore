@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+target/
+
+# Test outputs
+coverage/
+test-results/
+surefire-reports/
+failsafe-reports/
+
+# Logs
+*.log
+logs/
+
+# Archive files
+*.zip
+
+# IDE settings
+.vscode/
+.idea/
+*.iml
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Supabase temporary files
+supabase/.temp/
+supabase/.branches/
