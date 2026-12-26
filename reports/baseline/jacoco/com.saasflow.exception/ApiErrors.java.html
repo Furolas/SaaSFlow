@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ApiErrors.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.exception</a> &gt; <span class="el_source">ApiErrors.java</span></div><h1>ApiErrors.java</h1><pre class="source lang-java linenums">package com.saasflow.exception;
+
+import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+@RestControllerAdvice
+<span class="fc" id="L12">public class ApiErrors {</span>
+    @ExceptionHandler(ApiFailure.class)
+    ResponseEntity&lt;?&gt; failure(ApiFailure e) {
+<span class="fc" id="L15">        return ResponseEntity.status(e.status).body(Map.of(&quot;code&quot;, e.code, &quot;message&quot;, e.getMessage()));</span>
+    }
+    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class,
+                       MethodArgumentTypeMismatchException.class})
+<span class="fc" id="L19">    ResponseEntity&lt;?&gt; invalid() { return failure(ApiFailure.invalid()); }</span>
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+<span class="fc" id="L22">    ResponseEntity&lt;?&gt; conflict() { return failure(new ApiFailure(409, &quot;CONFLICT&quot;, &quot;Resource conflict&quot;)); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

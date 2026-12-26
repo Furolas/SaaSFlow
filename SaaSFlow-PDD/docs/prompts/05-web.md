@@ -1,0 +1,2 @@
+# Phase 05 — Web
+Implement Vue/Vite in web/, seven routes per docs/07, API contract docs/05. Real REST calls, auth store, permission-based menus and route guards, table CRUD and modals, validation/loading/empty/error, base URL via environment config, no hardcoded credentials or fabricated data. Simple accessible responsive layout. Add stable test selectors. Check npm install/build, run dev and smoke via browser if available; record actual results, no claim for untested. Do not add mobile directory.

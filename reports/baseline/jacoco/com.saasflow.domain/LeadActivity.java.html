@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LeadActivity.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.domain</a> &gt; <span class="el_source">LeadActivity.java</span></div><h1>LeadActivity.java</h1><pre class="source lang-java linenums">package com.saasflow.domain;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = &quot;lead_activities&quot;)
+<span class="fc" id="L9">public class LeadActivity {</span>
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;lead_id&quot;, nullable = false)
+    private Lead lead;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;author_user_id&quot;, nullable = false)
+    private User authorUser;
+
+    @Column(name = &quot;type&quot;, length = 20, nullable = false)
+    private String type;
+
+    @Column(name = &quot;text&quot;, length = 1000, nullable = false)
+    private String text;
+
+    @Column(name = &quot;created_at&quot;, nullable = false)
+    private Instant createdAt;
+
+    public UUID getId() {
+<span class="fc" id="L32">        return id;</span>
+    }
+
+    public Lead getLead() {
+<span class="nc" id="L36">        return lead;</span>
+    }
+
+    public void setLead(Lead lead) {
+<span class="fc" id="L40">        this.lead = lead;</span>
+<span class="fc" id="L41">    }</span>
+
+    public User getAuthorUser() {
+<span class="fc" id="L44">        return authorUser;</span>
+    }
+
+    public void setAuthorUser(User authorUser) {
+<span class="fc" id="L48">        this.authorUser = authorUser;</span>
+<span class="fc" id="L49">    }</span>
+
+    public String getType() {
+<span class="fc" id="L52">        return type;</span>
+    }
+
+    public void setType(String type) {
+<span class="fc" id="L56">        this.type = type;</span>
+<span class="fc" id="L57">    }</span>
+
+    public String getText() {
+<span class="fc" id="L60">        return text;</span>
+    }
+
+    public void setText(String text) {
+<span class="fc" id="L64">        this.text = text;</span>
+<span class="fc" id="L65">    }</span>
+
+    public Instant getCreatedAt() {
+<span class="fc" id="L68">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+<span class="fc" id="L72">        this.createdAt = createdAt;</span>
+<span class="fc" id="L73">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

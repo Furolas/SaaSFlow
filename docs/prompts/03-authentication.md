@@ -1,0 +1,2 @@
+# Phase 03 — Identity
+Read docs/modules/management.md. Implement FR-01,02,03,08,09 and company endpoint per API and auth docs. Register atomically creates company/4 roles/matrix/FREE plan and owner, login JWT, version revocation, profile; BCrypt. Tenant-scoped principal and central authorization. Include user quota helper and row lock before user creation; implement relevant unit, @CsvSource, mock and integration tests, verify API denies unauthorized access and other tenants. Update log and stop. Do not add other CRM endpoints yet.

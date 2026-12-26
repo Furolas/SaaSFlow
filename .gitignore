@@ -1,0 +1,53 @@
+# Java
+target/
+*.class
+
+# Node.js
+node_modules/
+dist/
+
+# Environment
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.jks
+*.key
+
+# Test reports
+coverage/
+test-results/
+surefire-reports/
+failsafe-reports/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Archives
+*.zip
+
+# Preserve the measured baseline test reports
+!/reports/baseline/surefire-reports/
+!/reports/baseline/failsafe-reports/
+
+# Local credentials and temporary files
+*.pem
+*.keystore
+id_rsa
+id_ed25519
+credentials.json
+*.tmp
+*.temp
+*.swp
+*~
+tmp/

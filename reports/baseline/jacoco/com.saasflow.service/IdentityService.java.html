@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>IdentityService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.service</a> &gt; <span class="el_source">IdentityService.java</span></div><h1>IdentityService.java</h1><pre class="source lang-java linenums">package com.saasflow.service;
+
+import com.saasflow.domain.*;
+import com.saasflow.dto.IdentityDtos.*;
+import com.saasflow.exception.ApiFailure;
+import com.saasflow.repository.*;
+import com.saasflow.security.*;
+import jakarta.persistence.EntityManager;
+import org.springframework.data.domain.*;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.*;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.*;
+
+@Service
+@Transactional(readOnly = true)
+public class IdentityService {
+    private final CompanyRepository companies;
+    private final UserRepository users;
+    private final RoleRepository roles;
+    private final RolePermissionRepository grants;
+    private final PermissionRepository permissions;
+    private final SubscriptionRepository subscriptions;
+    private final PlanRepository plans;
+    private final TenantOperations operations;
+    private final UserQuota quota;
+    private final BCryptPasswordEncoder passwords;
+    private final JwtEncoder encoder;
+    private final EntityManager em;
+
+    public IdentityService(CompanyRepository companies,
+                           UserRepository users,
+                           RoleRepository roles,
+                           RolePermissionRepository grants,
+                           PermissionRepository permissions,
+                           SubscriptionRepository subscriptions,
+                           PlanRepository plans,
+                           TenantOperations operations,
+                           UserQuota quota,
+                           BCryptPasswordEncoder passwords,
+                           JwtEncoder encoder,
+<span class="fc" id="L46">                           EntityManager em) {</span>
+<span class="fc" id="L47">        this.companies = companies;</span>
+<span class="fc" id="L48">        this.users = users;</span>
+<span class="fc" id="L49">        this.roles = roles;</span>
+<span class="fc" id="L50">        this.grants = grants;</span>
+<span class="fc" id="L51">        this.permissions = permissions;</span>
+<span class="fc" id="L52">        this.subscriptions = subscriptions;</span>
+<span class="fc" id="L53">        this.plans = plans;</span>
+<span class="fc" id="L54">        this.operations = operations;</span>
+<span class="fc" id="L55">        this.quota = quota;</span>
+<span class="fc" id="L56">        this.passwords = passwords;</span>
+<span class="fc" id="L57">        this.encoder = encoder;</span>
+<span class="fc" id="L58">        this.em = em;</span>
+<span class="fc" id="L59">    }</span>
+
+    private static String name(String value) {
+<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        if (value.strip().length() &lt; 3) throw ApiFailure.invalid();</span>
+<span class="fc" id="L63">        return value.strip();</span>
+    }
+<span class="fc" id="L65">    private static String email(String value) { return value.strip().toLowerCase(Locale.ROOT); }</span>
+    public static boolean validPassword(String value) {
+<span class="fc" id="L67">        int bytes = value.getBytes(StandardCharsets.UTF_8).length;</span>
+<span class="fc bfc" id="L68" title="All 4 branches covered.">        return bytes &gt;= 8 &amp;&amp; bytes &lt;= 72;</span>
+    }
+    private User newUser(Role role, String fullName, String address, String password) {
+<span class="pc bpc" id="L71" title="1 of 2 branches missed.">        if (!validPassword(password)) throw ApiFailure.invalid();</span>
+<span class="fc" id="L72">        User user = new User();</span>
+<span class="fc" id="L73">        user.setCompany(role.getCompany());</span>
+<span class="fc" id="L74">        user.setRole(role);</span>
+<span class="fc" id="L75">        user.setFullName(name(fullName));</span>
+<span class="fc" id="L76">        user.setEmail(email(address));</span>
+<span class="fc" id="L77">        user.setActive(true);</span>
+<span class="fc" id="L78">        user.setPasswordHash(passwords.encode(password));</span>
+<span class="fc" id="L79">        user.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L80">        return users.saveAndFlush(user);</span>
+    }
+    private void grant(Role role, Permission permission) {
+<span class="fc" id="L83">        RolePermission link = new RolePermission();</span>
+<span class="fc" id="L84">        link.setRole(role);</span>
+<span class="fc" id="L85">        link.setPermission(permission);</span>
+<span class="fc" id="L86">        em.persist(link);</span>
+<span class="fc" id="L87">    }</span>
+    @Transactional
+    public Session register(Register request) {
+<span class="fc" id="L90">        Company company = new Company();</span>
+<span class="fc" id="L91">        company.setName(name(request.companyName()));</span>
+<span class="fc" id="L92">        company.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L93">        companies.save(company);</span>
+<span class="fc" id="L94">        var catalog = permissions.findAll();</span>
+<span class="fc" id="L95">        var tenantRoles = new HashMap&lt;String,Role&gt;();</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        for (String code : RolePolicy.ROLES) {</span>
+<span class="fc" id="L97">            Role role = new Role();</span>
+<span class="fc" id="L98">            role.setCompany(company);</span>
+<span class="fc" id="L99">            role.setCode(code);</span>
+<span class="fc" id="L100">            role.setName(code);</span>
+<span class="fc" id="L101">            roles.save(role);</span>
+<span class="fc" id="L102">            tenantRoles.put(code, role);</span>
+<span class="fc" id="L103">            catalog.stream().filter(p -&gt; RolePolicy.allows(code, p.getCode())).forEach(p -&gt; grant(role,p));</span>
+<span class="fc" id="L104">        }</span>
+<span class="fc" id="L105">        Subscription subscription = new Subscription();</span>
+<span class="fc" id="L106">        subscription.setCompany(company);</span>
+<span class="fc" id="L107">        subscription.setPlan(plans.findByCode(&quot;FREE&quot;));</span>
+<span class="fc" id="L108">        subscription.setStartedAt(Instant.now());</span>
+<span class="fc" id="L109">        subscription.setUpdatedAt(subscription.getStartedAt());</span>
+<span class="fc" id="L110">        subscriptions.save(subscription);</span>
+<span class="fc" id="L111">        User owner = newUser(tenantRoles.get(&quot;OWNER&quot;), request.fullName(), request.email(), request.password());</span>
+<span class="fc" id="L112">        operations.record(owner,&quot;REGISTER&quot;,&quot;Company&quot;,company.getId());</span>
+<span class="fc" id="L113">        return session(owner);</span>
+    }
+    public Session login(Login request) {
+<span class="fc" id="L116">        User user = users.findByEmail(email(request.email())).orElseThrow(ApiFailure::unauthorized);</span>
+<span class="pc bpc" id="L117" title="1 of 4 branches missed.">        if (!user.getActive() || !validPassword(request.password())</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">                || !passwords.matches(request.password(), user.getPasswordHash())) throw ApiFailure.unauthorized();</span>
+<span class="fc" id="L119">        return session(user);</span>
+    }
+    private Session session(User user) {
+<span class="fc" id="L122">        Instant now = Instant.now();</span>
+<span class="fc" id="L123">        var claims = JwtClaimsSet.builder().issuer(&quot;saasflow&quot;).subject(user.getId().toString())</span>
+<span class="fc" id="L124">                .issuedAt(now).expiresAt(now.plusSeconds(1800)).claim(&quot;version&quot;,user.getTokenVersion()).build();</span>
+<span class="fc" id="L125">        String token = encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(),claims)).getTokenValue();</span>
+<span class="fc" id="L126">        return new Session(token,1800,profile(user));</span>
+    }
+    private Profile profile(User user) {
+<span class="fc" id="L129">        return new Profile(user.getId(), user.getCompany().getId(), user.getCompany().getName(), user.getFullName(),</span>
+<span class="fc" id="L130">                user.getEmail(), user.getRole().getCode(), grants.codesForRole(user.getRole().getId()));</span>
+    }
+<span class="fc" id="L132">    public Profile me(Actor actor) { return profile(operations.authorize(actor,&quot;profile.read&quot;,false)); }</span>
+    @Transactional
+    public Profile rename(Actor actor, Rename body) {
+<span class="fc" id="L135">        User user = operations.authorize(actor,&quot;profile.update&quot;,true);</span>
+<span class="fc" id="L136">        user.setFullName(name(body.fullName()));</span>
+<span class="fc" id="L137">        operations.record(user,&quot;UPDATE_PROFILE&quot;,&quot;User&quot;,user.getId());</span>
+<span class="fc" id="L138">        return profile(user);</span>
+    }
+    @Transactional
+    public void logout(Actor actor) {
+<span class="fc" id="L142">        User user = operations.authorize(actor,null,true);</span>
+<span class="fc" id="L143">        revoke(user);</span>
+<span class="fc" id="L144">        operations.record(user,&quot;LOGOUT&quot;,&quot;User&quot;,user.getId());</span>
+<span class="fc" id="L145">    }</span>
+<span class="fc" id="L146">    private void revoke(User user) { user.setTokenVersion(user.getTokenVersion()+1); }</span>
+    public CompanyView company(Actor actor) {
+<span class="fc" id="L148">        Company c = operations.authorize(actor,&quot;company.read&quot;,false).getCompany();</span>
+<span class="fc" id="L149">        return new CompanyView(c.getId(), c.getName(), c.getCreatedAt());</span>
+    }
+    static UserView view(User u) {
+<span class="fc" id="L152">        return new UserView(u.getId(),u.getFullName(),u.getEmail(),u.getRole().getCode(),u.getActive(),u.getCreatedAt());</span>
+    }
+    private User target(Actor actor, UUID id) {
+<span class="fc" id="L155">        return users.findByIdAndCompany_Id(id,actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+    }
+    public UserView user(Actor actor, UUID id) {
+<span class="fc" id="L158">        operations.authorize(actor,&quot;users.read&quot;,false);</span>
+<span class="nc" id="L159">        return view(target(actor,id));</span>
+    }
+    public Users list(Actor actor,int page,int size) {
+<span class="fc" id="L162">        operations.authorize(actor,&quot;users.read&quot;,false);</span>
+<span class="pc bpc" id="L163" title="4 of 8 branches missed.">        if (page &lt; 0 || size &lt; 1 || size &gt; 100 || (long)page * size &gt; Integer.MAX_VALUE) throw ApiFailure.invalid();</span>
+<span class="fc" id="L164">        var order = Sort.by(Sort.Order.desc(&quot;createdAt&quot;), Sort.Order.asc(&quot;id&quot;));</span>
+<span class="fc" id="L165">        var result = users.findByCompany_Id(actor.companyId(), PageRequest.of(page,size,order));</span>
+<span class="fc" id="L166">        return new Users(result.stream().map(IdentityService::view).toList(),page,size,result.getTotalElements(),result.getTotalPages());</span>
+    }
+    private void manageable(User actor, String role) {
+<span class="pc bpc" id="L169" title="1 of 2 branches missed.">        if (!RolePolicy.ROLES.contains(role)) throw ApiFailure.invalid();</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (!RolePolicy.manages(actor.getRole().getCode(),role)) throw ApiFailure.forbidden();</span>
+<span class="fc" id="L171">    }</span>
+    private Role assignable(User actor, String code) {
+<span class="fc" id="L173">        manageable(actor,code);</span>
+<span class="fc" id="L174">        return roles.findByCompany_IdAndCode(actor.getCompany().getId(),code).orElseThrow(ApiFailure::missing);</span>
+    }
+    @Transactional
+    public UserView create(Actor actor, CreateUser body) {
+<span class="fc" id="L178">        User admin = operations.authorize(actor,&quot;users.create&quot;,true);</span>
+<span class="fc" id="L179">        Role role = assignable(admin,body.roleCode());</span>
+<span class="fc" id="L180">        quota.requireAvailable(actor.companyId());</span>
+<span class="fc" id="L181">        User user = newUser(role,body.fullName(),body.email(),body.password());</span>
+<span class="fc" id="L182">        operations.record(admin,&quot;CREATE&quot;,&quot;User&quot;,user.getId());</span>
+<span class="fc" id="L183">        return view(user);</span>
+    }
+    @Transactional
+    public UserView update(Actor actor, UUID id, UpdateUser body) {
+<span class="fc" id="L187">        User admin = operations.authorize(actor,&quot;users.update&quot;,true);</span>
+<span class="fc" id="L188">        User user = target(actor,id);</span>
+<span class="fc" id="L189">        manageable(admin,user.getRole().getCode());</span>
+<span class="fc" id="L190">        Role role = assignable(admin,body.roleCode());</span>
+<span class="pc bpc" id="L191" title="3 of 4 branches missed.">        if (!user.getActive() &amp;&amp; body.active()) quota.requireAvailable(actor.companyId());</span>
+<span class="pc bpc" id="L192" title="3 of 4 branches missed.">        if (!role.getId().equals(user.getRole().getId()) || user.getActive() != body.active()) revoke(user);</span>
+<span class="fc" id="L193">        user.setRole(role);</span>
+<span class="fc" id="L194">        user.setActive(body.active());</span>
+<span class="fc" id="L195">        user.setFullName(name(body.fullName()));</span>
+<span class="fc" id="L196">        operations.record(admin,&quot;UPDATE&quot;,&quot;User&quot;,id);</span>
+<span class="fc" id="L197">        return view(user);</span>
+    }
+    @Transactional
+    public void deactivate(Actor actor, UUID id) {
+<span class="fc" id="L201">        User admin = operations.authorize(actor,&quot;users.delete&quot;,true);</span>
+<span class="fc" id="L202">        User user = target(actor,id);</span>
+<span class="fc" id="L203">        manageable(admin,user.getRole().getCode());</span>
+<span class="fc" id="L204">        user.setActive(false);</span>
+<span class="fc" id="L205">        revoke(user);</span>
+<span class="fc" id="L206">        operations.record(admin,&quot;DEACTIVATE&quot;,&quot;User&quot;,id);</span>
+<span class="fc" id="L207">    }</span>
+    private RoleView view(Role role) {
+<span class="fc" id="L209">        return new RoleView(role.getId(),role.getCode(),role.getName(),grants.codesForRole(role.getId()));</span>
+    }
+    public List&lt;RoleView&gt; roles(Actor actor) {
+<span class="fc" id="L212">        operations.authorize(actor,&quot;roles.read&quot;,false);</span>
+<span class="fc" id="L213">        return roles.findAllByCompany_Id(actor.companyId()).stream().map(this::view).toList();</span>
+    }
+    public List&lt;PermissionView&gt; permissions(Actor actor) {
+<span class="fc" id="L216">        operations.authorize(actor,&quot;permissions.read&quot;,false);</span>
+<span class="fc" id="L217">        return permissions.findAll().stream().map(p -&gt; new PermissionView(p.getCode(),p.getDescription())).toList();</span>
+    }
+    @Transactional
+    public RoleView edit(Actor actor, UUID id, Grants body) {
+<span class="fc" id="L221">        User admin = operations.authorize(actor,&quot;roles.update&quot;,true);</span>
+<span class="fc" id="L222">        Role role = roles.findByIdAndCompany_Id(id,actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+<span class="pc bpc" id="L223" title="2 of 4 branches missed.">        if (!admin.getRole().getCode().equals(&quot;OWNER&quot;) || role.getCode().equals(&quot;OWNER&quot;)) throw ApiFailure.forbidden();</span>
+<span class="fc" id="L224">        var requested = body.permissionCodes();</span>
+<span class="fc" id="L225">        var selected = permissions.findAll().stream().filter(p -&gt; requested.contains(p.getCode())).toList();</span>
+<span class="pc bpc" id="L226" title="1 of 2 branches missed.">        if (selected.size() != requested.size()) throw ApiFailure.invalid();</span>
+<span class="fc bfc" id="L227" title="All 6 branches covered.">        if (!requested.containsAll(RolePolicy.SELF) || requested.stream().anyMatch(p -&gt; !RolePolicy.allows(role.getCode(),p)))</span>
+<span class="fc" id="L228">            throw ApiFailure.forbidden();</span>
+<span class="fc" id="L229">        grants.clearRole(id);</span>
+<span class="fc" id="L230">        selected.forEach(p -&gt; grant(role,p));</span>
+<span class="fc" id="L231">        operations.record(admin,&quot;UPDATE_PERMISSIONS&quot;,&quot;Role&quot;,id);</span>
+<span class="fc" id="L232">        return view(role);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

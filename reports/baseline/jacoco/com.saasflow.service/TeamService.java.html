@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeamService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.service</a> &gt; <span class="el_source">TeamService.java</span></div><h1>TeamService.java</h1><pre class="source lang-java linenums">package com.saasflow.service;
+
+import com.saasflow.domain.*;
+import com.saasflow.repository.*;
+import com.saasflow.dto.CrmDtos.*;
+import com.saasflow.dto.IdentityDtos.UserView;
+import com.saasflow.exception.ApiFailure;
+import com.saasflow.security.Actor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.*;
+
+@Service
+@Transactional(readOnly = true)
+public class TeamService {
+    private final TenantOperations operations;
+    private final SubscriptionService quota;
+    private final TeamRepository teams;
+    private final TeamMemberRepository members;
+    private final UserRepository users;
+
+<span class="fc" id="L23">    public TeamService(TenantOperations operations, SubscriptionService quota, TeamRepository teams, TeamMemberRepository members, UserRepository users) {</span>
+<span class="fc" id="L24">        this.operations = operations;</span>
+<span class="fc" id="L25">        this.quota = quota;</span>
+<span class="fc" id="L26">        this.teams = teams;</span>
+<span class="fc" id="L27">        this.members = members;</span>
+<span class="fc" id="L28">        this.users = users;</span>
+<span class="fc" id="L29">    }</span>
+
+    private Team scoped(Actor actor,UUID id) {
+<span class="fc" id="L32">        return teams.findByIdAndCompany_Id(id,actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+    }
+<span class="fc" id="L34">    private TeamView view(Team t) { return new TeamView(t.getId(),t.getName(),t.getCreatedAt()); }</span>
+    private void name(Team team,TeamInput body) {
+<span class="fc" id="L36">        team.setName(body.name());</span>
+<span class="fc" id="L37">        team.setNormalizedName(body.name().toLowerCase(Locale.ROOT));</span>
+<span class="fc" id="L38">    }</span>
+    public ListPage&lt;TeamView&gt; list(Actor actor,int page,int size) {
+<span class="fc" id="L40">        operations.authorize(actor,&quot;teams.read&quot;,false);</span>
+<span class="fc" id="L41">        return ListPage.from(teams.findByCompany_Id(actor.companyId(),ListPage.request(page,size)).map(this::view));</span>
+    }
+    public TeamView get(Actor actor,UUID id) {
+<span class="fc" id="L44">        operations.authorize(actor,&quot;teams.read&quot;,false);</span>
+<span class="nc" id="L45">        return view(scoped(actor,id));</span>
+    }
+    @Transactional
+    public TeamView create(Actor actor,TeamInput body) {
+<span class="fc" id="L49">        User user = operations.authorize(actor,&quot;teams.create&quot;,true);</span>
+<span class="fc" id="L50">        quota.requireCapacity(actor.companyId(),Resource.teams);</span>
+<span class="fc" id="L51">        var team = new Team();</span>
+<span class="fc" id="L52">        team.setCompany(user.getCompany());</span>
+<span class="fc" id="L53">        team.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L54">        name(team,body);</span>
+<span class="fc" id="L55">        teams.saveAndFlush(team);</span>
+<span class="fc" id="L56">        operations.record(user,&quot;CREATE&quot;,&quot;Team&quot;,team.getId());</span>
+<span class="fc" id="L57">        return view(team);</span>
+    }
+    @Transactional
+    public TeamView update(Actor actor,UUID id,TeamInput body) {
+<span class="fc" id="L61">        User user = operations.authorize(actor,&quot;teams.update&quot;,true);</span>
+<span class="fc" id="L62">        var team = scoped(actor,id);</span>
+<span class="fc" id="L63">        name(team,body);</span>
+<span class="fc" id="L64">        operations.record(user,&quot;UPDATE&quot;,&quot;Team&quot;,id);</span>
+<span class="fc" id="L65">        return view(team);</span>
+    }
+    @Transactional
+    public void delete(Actor actor,UUID id) {
+<span class="fc" id="L69">        User user = operations.authorize(actor,&quot;teams.delete&quot;,true);</span>
+<span class="fc" id="L70">        var team = scoped(actor,id);</span>
+<span class="fc" id="L71">        members.deleteByTeam_IdAndTeam_Company_Id(id,actor.companyId());</span>
+<span class="fc" id="L72">        teams.delete(team);</span>
+<span class="fc" id="L73">        operations.record(user,&quot;DELETE&quot;,&quot;Team&quot;,id);</span>
+<span class="fc" id="L74">    }</span>
+    public List&lt;UserView&gt; members(Actor actor,UUID id) {
+<span class="fc" id="L76">        operations.authorize(actor,&quot;teams.read&quot;,false);</span>
+<span class="fc" id="L77">        scoped(actor,id);</span>
+<span class="fc" id="L78">        return members.findByTeam_IdAndTeam_Company_IdAndUser_Company_Id(id,actor.companyId(),actor.companyId())</span>
+<span class="fc" id="L79">                .stream().map(m -&gt; IdentityService.view(m.getUser())).toList();</span>
+    }
+    @Transactional
+    public UserView add(Actor actor,UUID id,MemberInput body) {
+<span class="fc" id="L83">        User admin = operations.authorize(actor,&quot;teams.members.manage&quot;,true);</span>
+<span class="fc" id="L84">        var team = scoped(actor,id);</span>
+<span class="fc" id="L85">        var user = users.findByIdAndCompany_Id(body.userId(),actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (!user.getActive()) throw ApiFailure.invalid();</span>
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (members.existsById(new TeamMember.Key(id,body.userId()))) throw new ApiFailure(409,&quot;CONFLICT&quot;,&quot;Already a member&quot;);</span>
+<span class="fc" id="L88">        var m = new TeamMember();</span>
+<span class="fc" id="L89">        m.setTeam(team);</span>
+<span class="fc" id="L90">        m.setUser(user);</span>
+<span class="fc" id="L91">        m.setJoinedAt(Instant.now());</span>
+<span class="fc" id="L92">        members.save(m);</span>
+<span class="fc" id="L93">        operations.record(admin,&quot;ADD_MEMBER&quot;,&quot;Team&quot;,id);</span>
+<span class="fc" id="L94">        return IdentityService.view(user);</span>
+    }
+    @Transactional
+    public void remove(Actor actor,UUID id,UUID userId) {
+<span class="fc" id="L98">        User admin = operations.authorize(actor,&quot;teams.members.manage&quot;,true);</span>
+<span class="fc" id="L99">        scoped(actor,id);</span>
+<span class="fc" id="L100">        users.findByIdAndCompany_Id(userId,actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+<span class="fc" id="L101">        var m = members.findById(new TeamMember.Key(id,userId)).orElseThrow(ApiFailure::missing);</span>
+<span class="fc" id="L102">        members.delete(m);</span>
+<span class="fc" id="L103">        operations.record(admin,&quot;REMOVE_MEMBER&quot;,&quot;Team&quot;,id);</span>
+<span class="fc" id="L104">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

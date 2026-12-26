@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RolePolicy.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.security</a> &gt; <span class="el_source">RolePolicy.java</span></div><h1>RolePolicy.java</h1><pre class="source lang-java linenums">package com.saasflow.security;
+
+import java.util.Set;
+
+public final class RolePolicy {
+<span class="fc" id="L6">    public static final Set&lt;String&gt; SELF = Set.of(&quot;notifications.read&quot;, &quot;notifications.update&quot;, &quot;profile.read&quot;, &quot;profile.update&quot;);</span>
+<span class="fc" id="L7">    public static final Set&lt;String&gt; ROLES = Set.of(&quot;OWNER&quot;,&quot;ADMIN&quot;,&quot;EMPLOYEE&quot;,&quot;VIEWER&quot;);</span>
+<span class="fc" id="L8">    private static final Set&lt;String&gt; READ = Set.of(&quot;company.read&quot;,&quot;dashboard.read&quot;,&quot;customers.read&quot;,&quot;leads.read&quot;,&quot;notes.read&quot;,&quot;activities.read&quot;);</span>
+<span class="fc" id="L9">    private static final Set&lt;String&gt; WRITE = Set.of(&quot;customers.create&quot;,&quot;customers.update&quot;,&quot;leads.create&quot;,&quot;leads.update&quot;,&quot;notes.create&quot;,&quot;notes.delete&quot;,&quot;activities.create&quot;);</span>
+    private RolePolicy() {}
+    // Callers supply codes from the persisted permission catalog.
+    public static boolean allows(String role, String permission) {
+<span class="pc bpc" id="L13" title="1 of 5 branches missed.">        return switch (role) {</span>
+<span class="fc" id="L14">            case &quot;OWNER&quot; -&gt; true;</span>
+<span class="fc bfc" id="L15" title="All 2 branches covered.">            case &quot;ADMIN&quot; -&gt; !Set.of(&quot;roles.update&quot;,&quot;subscription.update&quot;).contains(permission);</span>
+<span class="fc bfc" id="L16" title="All 6 branches covered.">            case &quot;EMPLOYEE&quot; -&gt; SELF.contains(permission) || READ.contains(permission) || WRITE.contains(permission);</span>
+<span class="fc bfc" id="L17" title="All 4 branches covered.">            case &quot;VIEWER&quot; -&gt; SELF.contains(permission) || READ.contains(permission);</span>
+<span class="nc" id="L18">            default -&gt; false;</span>
+        };
+    }
+    public static boolean manages(String actor, String target) {
+<span class="pc bpc" id="L22" title="2 of 5 branches missed.">        return ROLES.contains(target) &amp;&amp; switch (actor) {</span>
+<span class="fc bfc" id="L23" title="All 2 branches covered.">            case &quot;OWNER&quot; -&gt; !target.equals(&quot;OWNER&quot;);</span>
+<span class="pc bpc" id="L24" title="1 of 4 branches missed.">            case &quot;ADMIN&quot; -&gt; target.equals(&quot;EMPLOYEE&quot;) || target.equals(&quot;VIEWER&quot;);</span>
+<span class="pc" id="L25">            default -&gt; false;</span>
+        };
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

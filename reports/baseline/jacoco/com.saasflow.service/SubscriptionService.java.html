@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SubscriptionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.service</a> &gt; <span class="el_source">SubscriptionService.java</span></div><h1>SubscriptionService.java</h1><pre class="source lang-java linenums">package com.saasflow.service;
+
+import com.saasflow.domain.*;
+import com.saasflow.repository.*;
+import com.saasflow.dto.CrmDtos.*;
+import com.saasflow.dto.IdentityDtos.UserView;
+import com.saasflow.exception.ApiFailure;
+import com.saasflow.security.Actor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.*;
+
+@Service
+@Transactional(readOnly = true)
+public class SubscriptionService {
+    private final TenantOperations operations;
+    private final SubscriptionRepository subscriptions;
+    private final PlanRepository plans;
+    private final UserRepository users;
+    private final CustomerRepository customers;
+    private final LeadRepository leads;
+    private final TeamRepository teams;
+
+<span class="fc" id="L25">    public SubscriptionService(TenantOperations operations, SubscriptionRepository subscriptions, PlanRepository plans, UserRepository users, CustomerRepository customers, LeadRepository leads, TeamRepository teams) {</span>
+<span class="fc" id="L26">        this.operations = operations;</span>
+<span class="fc" id="L27">        this.subscriptions = subscriptions;</span>
+<span class="fc" id="L28">        this.plans = plans;</span>
+<span class="fc" id="L29">        this.users = users;</span>
+<span class="fc" id="L30">        this.customers = customers;</span>
+<span class="fc" id="L31">        this.leads = leads;</span>
+<span class="fc" id="L32">        this.teams = teams;</span>
+<span class="fc" id="L33">    }</span>
+
+    private PlanView view(Plan p) {
+<span class="fc" id="L36">        return new PlanView(p.getCode(),p.getName(),p.getMaxUsers(),p.getMaxCustomers(),p.getMaxLeads(),p.getMaxTeams());</span>
+    }
+    Limit usage(UUID company, Plan p, Resource resource) {
+<span class="fc bfc" id="L39" title="All 4 branches covered.">        return switch (resource) {</span>
+<span class="fc" id="L40">            case users -&gt; new Limit(users.countByCompany_IdAndActiveTrue(company),p.getMaxUsers());</span>
+<span class="fc" id="L41">            case customers -&gt; new Limit(customers.countByCompany_Id(company),p.getMaxCustomers());</span>
+<span class="fc" id="L42">            case leads -&gt; new Limit(leads.countByCompany_Id(company),p.getMaxLeads());</span>
+<span class="fc" id="L43">            case teams -&gt; new Limit(teams.countByCompany_Id(company),p.getMaxTeams());</span>
+        };
+    }
+    Map&lt;Resource,Limit&gt; usage(UUID company, Plan p) {
+<span class="fc" id="L47">        var result = new EnumMap&lt;Resource,Limit&gt;(Resource.class);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        for (var resource : Resource.values()) result.put(resource,usage(company,p,resource));</span>
+<span class="fc" id="L49">        return result;</span>
+    }
+    Map&lt;Resource,Limit&gt; currentUsage(UUID company) {
+<span class="fc" id="L52">        return usage(company,subscriptions.findByCompany_Id(company).getPlan());</span>
+    }
+    // Called inside the tenant's locked write transaction.
+    void requireCapacity(UUID company, Resource resource) {
+<span class="fc" id="L56">        usage(company,subscriptions.findByCompany_Id(company).getPlan(),resource).requireRoom();</span>
+<span class="fc" id="L57">    }</span>
+    public List&lt;PlanView&gt; plans(Actor actor) {
+<span class="fc" id="L59">        operations.authorize(actor,&quot;plans.read&quot;,false);</span>
+<span class="fc" id="L60">        return plans.findAll().stream().map(this::view).toList();</span>
+    }
+    private SubscriptionView view(Subscription s,Map&lt;Resource,Limit&gt; usage) {
+<span class="fc" id="L63">        return new SubscriptionView(view(s.getPlan()),s.getStartedAt(),s.getUpdatedAt(),usage);</span>
+    }
+    public SubscriptionView subscription(Actor actor) {
+<span class="fc" id="L66">        operations.authorize(actor,&quot;subscription.read&quot;,false);</span>
+<span class="fc" id="L67">        var s = subscriptions.findByCompany_Id(actor.companyId());</span>
+<span class="fc" id="L68">        return view(s,usage(actor.companyId(),s.getPlan()));</span>
+    }
+    @Transactional
+    public SubscriptionView switchPlan(Actor actor,PlanChoice body) {
+<span class="fc" id="L72">        var user = operations.authorize(actor,&quot;subscription.update&quot;,true);</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        if (!user.getRole().getCode().equals(&quot;OWNER&quot;)) throw ApiFailure.forbidden();</span>
+<span class="fc" id="L74">        var plan = plans.findByCode(body.planCode());</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (plan == null) throw ApiFailure.invalid();</span>
+<span class="fc" id="L76">        var counts = usage(actor.companyId(),plan);</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">        if (counts.values().stream().anyMatch(l -&gt; l.used() &gt; l.max()))</span>
+<span class="fc" id="L78">            throw new ApiFailure(409,&quot;QUOTA_EXCEEDED&quot;,&quot;Current usage exceeds the selected plan&quot;);</span>
+<span class="fc" id="L79">        var sub = subscriptions.findByCompany_Id(actor.companyId());</span>
+<span class="fc" id="L80">        sub.setPlan(plan);</span>
+<span class="fc" id="L81">        sub.setUpdatedAt(Instant.now());</span>
+<span class="fc" id="L82">        operations.record(user,&quot;SWITCH_PLAN&quot;,&quot;Subscription&quot;,sub.getId());</span>
+<span class="fc" id="L83">        return view(sub,counts);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SessionAuthentication.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.security</a> &gt; <span class="el_source">SessionAuthentication.java</span></div><h1>SessionAuthentication.java</h1><pre class="source lang-java linenums">package com.saasflow.security;
+
+import com.saasflow.repository.UserRepository;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.*;
+
+@Service
+public class SessionAuthentication {
+    private final UserRepository users;
+<span class="fc" id="L14">    public SessionAuthentication(UserRepository users) { this.users = users; }</span>
+
+    @Transactional(readOnly = true)
+    public UsernamePasswordAuthenticationToken authenticate(Jwt jwt) {
+        UUID id;
+<span class="fc" id="L19">        try { id = UUID.fromString(jwt.getSubject()); }</span>
+<span class="nc" id="L20">        catch (RuntimeException e) { throw invalid(); }</span>
+<span class="fc" id="L21">        Object version = jwt.getClaims().get(&quot;version&quot;);</span>
+<span class="fc" id="L22">        var user = users.findById(id).filter(u -&gt; u.getActive()).orElseThrow(this::invalid);</span>
+<span class="pc bpc" id="L23" title="3 of 4 branches missed.">        if (!(version instanceof Long || version instanceof Integer)</span>
+<span class="fc bfc" id="L24" title="All 2 branches covered.">                || ((Number)version).longValue() != user.getTokenVersion()</span>
+<span class="pc bpc" id="L25" title="2 of 4 branches missed.">                || jwt.getExpiresAt() == null || !jwt.getExpiresAt().isAfter(java.time.Instant.now())) throw invalid();</span>
+<span class="fc" id="L26">        var actor = new Actor(id, user.getCompany().getId(), user.getTokenVersion());</span>
+<span class="fc" id="L27">        return UsernamePasswordAuthenticationToken.authenticated(actor, null, List.of());</span>
+    }
+<span class="fc" id="L29">    private InvalidBearerTokenException invalid() { return new InvalidBearerTokenException(&quot;Invalid session&quot;); }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

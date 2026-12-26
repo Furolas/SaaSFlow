@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Lead.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.domain</a> &gt; <span class="el_source">Lead.java</span></div><h1>Lead.java</h1><pre class="source lang-java linenums">package com.saasflow.domain;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = &quot;leads&quot;)
+<span class="fc" id="L10">public class Lead {</span>
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;company_id&quot;, nullable = false)
+    private Company company;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;customer_id&quot;, nullable = false)
+    private Customer customer;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = &quot;assigned_user_id&quot;, nullable = true)
+    private User assignedUser;
+
+    @Column(name = &quot;title&quot;, length = 150, nullable = false)
+    private String title;
+
+    @Column(name = &quot;estimated_value&quot;, precision = 14, scale = 2, nullable = false)
+    private BigDecimal estimatedValue;
+
+    @Column(name = &quot;status&quot;, length = 20, nullable = false)
+    private String status;
+
+    @Column(name = &quot;created_at&quot;, nullable = false)
+    private Instant createdAt;
+
+    @Column(name = &quot;updated_at&quot;, nullable = false)
+    private Instant updatedAt;
+
+    public UUID getId() {
+<span class="fc" id="L43">        return id;</span>
+    }
+
+    public Company getCompany() {
+<span class="nc" id="L47">        return company;</span>
+    }
+
+    public void setCompany(Company company) {
+<span class="fc" id="L51">        this.company = company;</span>
+<span class="fc" id="L52">    }</span>
+
+    public Customer getCustomer() {
+<span class="fc" id="L55">        return customer;</span>
+    }
+
+    public void setCustomer(Customer customer) {
+<span class="fc" id="L59">        this.customer = customer;</span>
+<span class="fc" id="L60">    }</span>
+
+    public User getAssignedUser() {
+<span class="fc" id="L63">        return assignedUser;</span>
+    }
+
+    public void setAssignedUser(User assignedUser) {
+<span class="fc" id="L67">        this.assignedUser = assignedUser;</span>
+<span class="fc" id="L68">    }</span>
+
+    public String getTitle() {
+<span class="fc" id="L71">        return title;</span>
+    }
+
+    public void setTitle(String title) {
+<span class="fc" id="L75">        this.title = title;</span>
+<span class="fc" id="L76">    }</span>
+
+    public BigDecimal getEstimatedValue() {
+<span class="fc" id="L79">        return estimatedValue;</span>
+    }
+
+    public void setEstimatedValue(BigDecimal estimatedValue) {
+<span class="fc" id="L83">        this.estimatedValue = estimatedValue;</span>
+<span class="fc" id="L84">    }</span>
+
+    public String getStatus() {
+<span class="fc" id="L87">        return status;</span>
+    }
+
+    public void setStatus(String status) {
+<span class="fc" id="L91">        this.status = status;</span>
+<span class="fc" id="L92">    }</span>
+
+    public Instant getCreatedAt() {
+<span class="fc" id="L95">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+<span class="fc" id="L99">        this.createdAt = createdAt;</span>
+<span class="fc" id="L100">    }</span>
+
+    public Instant getUpdatedAt() {
+<span class="fc" id="L103">        return updatedAt;</span>
+    }
+
+    public void setUpdatedAt(Instant updatedAt) {
+<span class="fc" id="L107">        this.updatedAt = updatedAt;</span>
+<span class="fc" id="L108">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

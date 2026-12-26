@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CrmDtos.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.dto</a> &gt; <span class="el_source">CrmDtos.java</span></div><h1>CrmDtos.java</h1><pre class="source lang-java linenums">package com.saasflow.dto;
+
+import com.saasflow.exception.ApiFailure;
+import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.*;
+import org.springframework.data.domain.*;
+
+public final class CrmDtos {
+    private CrmDtos() {}
+<span class="fc" id="L12">    public enum LeadStatus { NEW, CONTACTED, QUALIFIED, PROPOSAL, WON, LOST }</span>
+<span class="fc" id="L13">    public enum Resource { users, customers, leads, teams }</span>
+<span class="fc" id="L14">    public record Limit(long used, int max) {</span>
+        public void requireRoom() {
+<span class="fc bfc" id="L16" title="All 2 branches covered.">            if (used &gt;= max) throw new ApiFailure(409,&quot;QUOTA_EXCEEDED&quot;,&quot;Plan limit reached&quot;);</span>
+<span class="fc" id="L17">        }</span>
+    }
+<span class="fc" id="L19">    public record PlanView(String code,String name,int maxUsers,int maxCustomers,int maxLeads,int maxTeams) {}</span>
+<span class="fc" id="L20">    public record PlanChoice(@NotBlank String planCode) {}</span>
+<span class="fc" id="L21">    public record SubscriptionView(PlanView plan,Instant startedAt,Instant updatedAt,Map&lt;Resource,Limit&gt; quota) {}</span>
+    public record CustomerInput(@NotBlank @Size(min=3,max=150) String fullName,
+                                @Email @Size(max=254) String email,@Size(min=10,max=20) String phone) {
+<span class="fc" id="L24">        public CustomerInput {</span>
+<span class="fc" id="L25">            fullName = trim(fullName);</span>
+<span class="pc bpc" id="L26" title="1 of 4 branches missed.">            email = email == null || email.isBlank() ? null : email.strip().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L27">            phone = trim(phone);</span>
+<span class="fc" id="L28">        }</span>
+    }
+<span class="fc bfc" id="L30" title="All 2 branches covered.">    private static String trim(String s) { return s == null ? null : s.strip(); }</span>
+<span class="fc" id="L31">    public record CustomerView(UUID id,String fullName,String email,String phone,Instant createdAt,Instant updatedAt) {}</span>
+<span class="fc" id="L32">    public record TextInput(@NotBlank @Size(max=1000) String text) {}</span>
+<span class="fc" id="L33">    public record NoteView(UUID id,String text,UUID authorId,Instant createdAt) {}</span>
+    public record LeadInput(@NotBlank @Size(min=3,max=150) String title,@NotNull UUID customerId,UUID assignedUserId,
+                            @NotNull @PositiveOrZero @Digits(integer=12,fraction=2) BigDecimal estimatedValue,@NotNull LeadStatus status) {
+<span class="fc" id="L36">        public LeadInput { title = trim(title); }</span>
+    }
+<span class="fc" id="L38">    public record StatusInput(@NotNull LeadStatus status) {}</span>
+<span class="fc" id="L39">    public record LeadView(UUID id,String title,UUID customerId,String customerName,UUID assignedUserId,</span>
+                           BigDecimal estimatedValue,String status,Instant createdAt,Instant updatedAt) {}
+<span class="fc" id="L41">    public record ActivityView(UUID id,String type,String text,UUID authorId,Instant createdAt) {}</span>
+    public record TeamInput(@NotBlank @Size(min=3,max=100) String name) {
+<span class="fc" id="L43">        public TeamInput { name = trim(name); }</span>
+    }
+<span class="fc" id="L45">    public record MemberInput(@NotNull UUID userId) {}</span>
+<span class="fc" id="L46">    public record TeamView(UUID id,String name,Instant createdAt) {}</span>
+<span class="fc" id="L47">    public record NotificationView(UUID id,String title,String message,Instant readAt,Instant createdAt) {}</span>
+<span class="fc" id="L48">    public record AuditView(UUID id,UUID actorId,String action,String entityType,UUID entityId,Instant createdAt) {}</span>
+<span class="fc" id="L49">    public record Dashboard(long customers,long activeUsers,long teams,Map&lt;LeadStatus,Long&gt; leadsByStatus,Map&lt;Resource,Limit&gt; quota) {}</span>
+<span class="fc" id="L50">    public record ListPage&lt;T&gt;(List&lt;T&gt; items,int page,int size,long totalElements,int totalPages) {</span>
+        public static Pageable request(int page,int size) {
+<span class="pc bpc" id="L52" title="3 of 8 branches missed.">            if (page &lt; 0 || size &lt; 1 || size &gt; 100 || (long)page * size &gt; Integer.MAX_VALUE) throw ApiFailure.invalid();</span>
+<span class="fc" id="L53">            return PageRequest.of(page,size,Sort.by(Sort.Order.desc(&quot;createdAt&quot;),Sort.Order.asc(&quot;id&quot;)));</span>
+        }
+        public static &lt;T&gt; ListPage&lt;T&gt; from(Page&lt;T&gt; data) {
+<span class="fc" id="L56">            return new ListPage&lt;&gt;(data.getContent(),data.getNumber(),data.getSize(),data.getTotalElements(),data.getTotalPages());</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

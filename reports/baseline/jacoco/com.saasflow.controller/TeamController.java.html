@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TeamController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.controller</a> &gt; <span class="el_source">TeamController.java</span></div><h1>TeamController.java</h1><pre class="source lang-java linenums">package com.saasflow.controller;
+
+import com.saasflow.dto.CrmDtos.*;
+import com.saasflow.dto.IdentityDtos.UserView;
+import com.saasflow.security.Actor;
+import com.saasflow.service.TeamService;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.HttpStatus;
+import jakarta.validation.Valid;
+import java.util.*;
+
+@RestController
+@RequestMapping(&quot;/api/v1&quot;)
+public class TeamController {
+    private final TeamService service;
+<span class="fc" id="L17">    public TeamController(TeamService service) { this.service = service; }</span>
+
+    @GetMapping(&quot;/teams&quot;)
+    public ListPage&lt;TeamView&gt; list(@AuthenticationPrincipal Actor actor, @RequestParam(defaultValue=&quot;0&quot;) int page, @RequestParam(defaultValue=&quot;20&quot;) int size) {
+<span class="fc" id="L21">        return service.list(actor, page, size);</span>
+    }
+
+    @GetMapping(&quot;/teams/{id}&quot;)
+    public TeamView get(@AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+<span class="nc" id="L26">        return service.get(actor, id);</span>
+    }
+
+    @PostMapping(&quot;/teams&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    public TeamView create(@AuthenticationPrincipal Actor actor, @Valid @RequestBody TeamInput body) {
+<span class="fc" id="L32">        return service.create(actor, body);</span>
+    }
+
+    @PutMapping(&quot;/teams/{id}&quot;)
+    public TeamView update(@AuthenticationPrincipal Actor actor, @PathVariable UUID id, @Valid @RequestBody TeamInput body) {
+<span class="fc" id="L37">        return service.update(actor, id, body);</span>
+    }
+
+    @DeleteMapping(&quot;/teams/{id}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+<span class="fc" id="L43">        service.delete(actor, id);</span>
+<span class="fc" id="L44">    }</span>
+
+    @GetMapping(&quot;/teams/{id}/members&quot;)
+    public List&lt;UserView&gt; members(@AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+<span class="fc" id="L48">        return service.members(actor, id);</span>
+    }
+
+    @PostMapping(&quot;/teams/{id}/members&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserView add(@AuthenticationPrincipal Actor actor, @PathVariable UUID id, @Valid @RequestBody MemberInput body) {
+<span class="fc" id="L54">        return service.add(actor, id, body);</span>
+    }
+
+    @DeleteMapping(&quot;/teams/{id}/members/{userId}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remove(@AuthenticationPrincipal Actor actor, @PathVariable UUID id, @PathVariable UUID userId) {
+<span class="fc" id="L60">        service.remove(actor, id, userId);</span>
+<span class="fc" id="L61">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

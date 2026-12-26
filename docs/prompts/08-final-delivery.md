@@ -1,0 +1,3 @@
+# Phase 08 — Release checks
+Compare FR-01–16 and course checklist against actual implementation. Build server/web, verify tests, verify remote endpoint and Android if mobile repo available; document counts and real results, setup steps, environment example, known issues and exact evidence. Keep README truthful, no credentials, no force push or unsolicited Git operations. Provide a short report and stop.
+Check the Phase 07 baseline, cycle reports and deployment gate in docs/08-testing-strategy.md before Jenkins automatically deploys the verified artifact. If any acceptance criterion lacks passing evidence, issue the failure report and block deployment.

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ObservabilityService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.service</a> &gt; <span class="el_source">ObservabilityService.java</span></div><h1>ObservabilityService.java</h1><pre class="source lang-java linenums">package com.saasflow.service;
+
+import com.saasflow.domain.*;
+import com.saasflow.repository.*;
+import com.saasflow.dto.CrmDtos.*;
+import com.saasflow.dto.IdentityDtos.UserView;
+import com.saasflow.exception.ApiFailure;
+import com.saasflow.security.Actor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.*;
+
+@Service
+@Transactional(readOnly = true)
+public class ObservabilityService {
+    private final TenantOperations operations;
+    private final NotificationRepository notifications;
+    private final AuditLogRepository audit;
+    private final LeadRepository leads;
+    private final SubscriptionService quota;
+
+<span class="fc" id="L23">    public ObservabilityService(TenantOperations operations, NotificationRepository notifications, AuditLogRepository audit, LeadRepository leads, SubscriptionService quota) {</span>
+<span class="fc" id="L24">        this.operations = operations;</span>
+<span class="fc" id="L25">        this.notifications = notifications;</span>
+<span class="fc" id="L26">        this.audit = audit;</span>
+<span class="fc" id="L27">        this.leads = leads;</span>
+<span class="fc" id="L28">        this.quota = quota;</span>
+<span class="fc" id="L29">    }</span>
+
+    private NotificationView view(Notification n) {
+<span class="fc" id="L32">        return new NotificationView(n.getId(),n.getTitle(),n.getMessage(),n.getReadAt(),n.getCreatedAt());</span>
+    }
+    public ListPage&lt;NotificationView&gt; notifications(Actor actor,int page,int size) {
+<span class="fc" id="L35">        operations.authorize(actor,&quot;notifications.read&quot;,false);</span>
+<span class="fc" id="L36">        return ListPage.from(notifications.findByUser_IdAndUser_Company_Id(actor.userId(),actor.companyId(),ListPage.request(page,size)).map(this::view));</span>
+    }
+    @Transactional
+    public NotificationView read(Actor actor,UUID id) {
+<span class="fc" id="L40">        var user = operations.authorize(actor,&quot;notifications.update&quot;,true);</span>
+<span class="fc" id="L41">        var n = notifications.findByIdAndUser_IdAndUser_Company_Id(id,actor.userId(),actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+<span class="pc bpc" id="L42" title="1 of 2 branches missed.">        if (n.getReadAt()==null) {</span>
+<span class="fc" id="L43">            n.setReadAt(Instant.now());</span>
+<span class="fc" id="L44">            operations.record(user,&quot;MARK_READ&quot;,&quot;Notification&quot;,id);</span>
+        }
+<span class="fc" id="L46">        return view(n);</span>
+    }
+    @Transactional
+    public void readAll(Actor actor) {
+<span class="fc" id="L50">        var user = operations.authorize(actor,&quot;notifications.update&quot;,true);</span>
+<span class="pc bpc" id="L51" title="1 of 2 branches missed.">        if (notifications.markAll(actor.userId(),actor.companyId(),Instant.now()) &gt; 0)</span>
+<span class="fc" id="L52">            operations.record(user,&quot;MARK_ALL_READ&quot;,&quot;User&quot;,actor.userId());</span>
+<span class="fc" id="L53">    }</span>
+    public ListPage&lt;AuditView&gt; audit(Actor actor,int page,int size) {
+<span class="fc" id="L55">        var user = operations.authorize(actor,&quot;audit.read&quot;,false);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">        if (!Set.of(&quot;OWNER&quot;,&quot;ADMIN&quot;).contains(user.getRole().getCode())) throw ApiFailure.forbidden();</span>
+<span class="fc" id="L57">        return ListPage.from(audit.findByCompany_Id(actor.companyId(),ListPage.request(page,size)).map(a -&gt;</span>
+<span class="fc" id="L58">                new AuditView(a.getId(),a.getActorUser().getId(),a.getAction(),a.getEntityType(),a.getEntityId(),a.getCreatedAt())));</span>
+    }
+    public Dashboard dashboard(Actor actor) {
+<span class="fc" id="L61">        operations.authorize(actor,&quot;dashboard.read&quot;,false);</span>
+<span class="fc" id="L62">        var limits = quota.currentUsage(actor.companyId());</span>
+<span class="fc" id="L63">        var counts = new EnumMap&lt;LeadStatus,Long&gt;(LeadStatus.class);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (var status : LeadStatus.values()) counts.put(status,0L);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        for (var row : leads.countsByStatus(actor.companyId())) counts.put(LeadStatus.valueOf(row.getStatus()),row.getTotal());</span>
+<span class="fc" id="L66">        return new Dashboard(limits.get(Resource.customers).used(),limits.get(Resource.users).used(),limits.get(Resource.teams).used(),counts,limits);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>
