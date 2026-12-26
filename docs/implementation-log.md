@@ -180,3 +180,7 @@ Phase 07 follow-up to docs/prompts/07-testing.md. Changed Jenkinsfile (Environme
 - Copied just pom.xml and Maven Wrapper files to an empty temporary project. Each of the three unchanged test-stage commands exited 1 with "No tests to run!".
 - git check-ignore confirmed environment files, dependency/build directories, keys, credentials.json and temporary files are ignored; .env.example templates are available. No ignored file was already tracked. Scanned all 190 files under reports/baseline and all 285 ZIP entries in docs/evidence for common credential signatures, credential URLs and sensitive XML property names without printing secret values. No production credential detected. ZIP source entries include synthetic test authentication material and a frontend password field. Reports include local machine paths. Pattern scanning cannot prove the absence of arbitrary secrets.
 - Local Jenkins declarative linter returned HTTP 403 for the anonymous validation request; this verification exercised stage commands locally, not a Jenkins job. No commit or push.
+
+### Jenkins SCM polling — 2026-12-26
+
+Phase 07 follow-up (docs/prompts/07-testing.md). The project owner confirmed the first successful Jenkins build: all 95 tests passed. Added the declarative pollSCM trigger with schedule H/2 * * * * to Jenkinsfile. Updated docs/10-jenkins-ci.md with the build result, one-time activation and polling behavior. Verified that removing the inserted block reproduced the original Jenkinsfile byte-for-byte. No test rerun or live polling verification in this edit.

@@ -6,6 +6,9 @@ pipeline {
         timeout(time: 40, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '10'))
     }
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
     stages {
         stage('Checkout') {
             steps {

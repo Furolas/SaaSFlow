@@ -28,3 +28,9 @@ Bir Maven aşaması hata verdiğinde sonraki normal aşamalar atlanır. Post ad�
 Değişmez başlangıç ölçümünde 95 test başarılıdır. Instruction %97,08, line %96,54, branch %76,67, method %94,97 ve class %100. Güncel CI raporları her Jenkins koşusunun kendi artifact alanında saklanır. Sonraki AI deneyi için ana hedef en az %90 branch kapsamıdır. Ölçülen AI döngüleri için test stratejisindeki aynı temiz derleme komutu ve sabit deney koşulları geçerlidir.
 
 [Başlangıç raporları](../reports/baseline/README.md) · [Test stratejisi](08-testing-strategy.md) · [Jenkins Pipeline doğrulaması](https://www.jenkins.io/doc/book/pipeline/development/) · [JUnit adımı](https://www.jenkins.io/doc/pipeline/steps/junit/)
+
+## İlk başarılı Jenkins koşusu ve otomatik tetikleme
+
+Proje sahibi ilk Jenkins koşusunun başarıyla tamamlandığını ve 95 testin tamamının geçtiğini doğruladı.
+
+Job güncellenmiş Jenkinsfile içeren revizyonu ilk kez çalıştırdığında declarative `pollSCM('H/2 * * * *')` ayarı uygulanır. Revizyon job'ın izlediği dala ulaştığında **Build Now** ile bir kez çalıştırın. Ardından Jenkins yaklaşık iki dakikada bir yapılandırılmış GitHub dalını sorgular. Yeni commit saptandığında bir build kuyruğa alınır. Sorgulama sonuçları job sayfasındaki **Git Polling Log** üzerinden izlenebilir.
