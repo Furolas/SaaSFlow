@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CustomerService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.service</a> &gt; <span class="el_source">CustomerService.java</span></div><h1>CustomerService.java</h1><pre class="source lang-java linenums">package com.saasflow.service;
+
+import com.saasflow.domain.*;
+import com.saasflow.repository.*;
+import com.saasflow.dto.CrmDtos.*;
+import com.saasflow.exception.ApiFailure;
+import com.saasflow.security.Actor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.*;
+
+@Service
+@Transactional(readOnly = true)
+public class CustomerService {
+    private final TenantOperations operations;
+    private final SubscriptionService quota;
+    private final CustomerRepository customers;
+    private final CustomerNoteRepository notes;
+    private final LeadRepository leads;
+
+<span class="fc" id="L22">    public CustomerService(TenantOperations operations, SubscriptionService quota, CustomerRepository customers, CustomerNoteRepository notes, LeadRepository leads) {</span>
+<span class="fc" id="L23">        this.operations = operations;</span>
+<span class="fc" id="L24">        this.quota = quota;</span>
+<span class="fc" id="L25">        this.customers = customers;</span>
+<span class="fc" id="L26">        this.notes = notes;</span>
+<span class="fc" id="L27">        this.leads = leads;</span>
+<span class="fc" id="L28">    }</span>
+
+    Customer scoped(Actor actor,UUID id) {
+<span class="fc" id="L31">        return customers.findByIdAndCompany_Id(id,actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+    }
+    private CustomerView view(Customer c) {
+<span class="fc" id="L34">        return new CustomerView(c.getId(),c.getFullName(),c.getEmail(),c.getPhone(),c.getCreatedAt(),c.getUpdatedAt());</span>
+    }
+    public ListPage&lt;CustomerView&gt; list(Actor actor,String search,int page,int size) {
+<span class="fc" id="L37">        operations.authorize(actor,&quot;customers.read&quot;,false);</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        String term = search == null ? &quot;&quot; : search.strip().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L39">        return Pagination.from(customers.search(actor.companyId(),term,Pagination.request(page,size)).map(this::view));</span>
+    }
+    public CustomerView get(Actor actor,UUID id) {
+<span class="fc" id="L42">        operations.authorize(actor,&quot;customers.read&quot;,false);</span>
+<span class="fc" id="L43">        return view(scoped(actor,id));</span>
+    }
+    private void apply(Customer c,CustomerInput body) {
+<span class="fc" id="L46">        c.setFullName(body.fullName());</span>
+<span class="fc" id="L47">        c.setEmail(body.email());</span>
+<span class="fc" id="L48">        c.setPhone(body.phone());</span>
+<span class="fc" id="L49">        c.setUpdatedAt(Instant.now());</span>
+<span class="fc" id="L50">    }</span>
+    @Transactional
+    public CustomerView create(Actor actor,CustomerInput body) {
+<span class="fc" id="L53">        User user = operations.authorize(actor,&quot;customers.create&quot;,true);</span>
+<span class="fc" id="L54">        quota.requireCapacity(actor.companyId(),Resource.customers);</span>
+<span class="fc" id="L55">        var c = new Customer();</span>
+<span class="fc" id="L56">        c.setCompany(user.getCompany());</span>
+<span class="fc" id="L57">        c.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L58">        apply(c,body);</span>
+<span class="fc" id="L59">        customers.saveAndFlush(c);</span>
+<span class="fc" id="L60">        operations.record(user,&quot;CREATE&quot;,&quot;Customer&quot;,c.getId());</span>
+<span class="fc" id="L61">        return view(c);</span>
+    }
+    @Transactional
+    public CustomerView update(Actor actor,UUID id,CustomerInput body) {
+<span class="fc" id="L65">        User user = operations.authorize(actor,&quot;customers.update&quot;,true);</span>
+<span class="fc" id="L66">        var c = scoped(actor,id);</span>
+<span class="fc" id="L67">        apply(c,body);</span>
+<span class="fc" id="L68">        operations.record(user,&quot;UPDATE&quot;,&quot;Customer&quot;,id);</span>
+<span class="fc" id="L69">        return view(c);</span>
+    }
+    @Transactional
+    public void delete(Actor actor,UUID id) {
+<span class="fc" id="L73">        User user = operations.authorize(actor,&quot;customers.delete&quot;,true);</span>
+<span class="fc" id="L74">        var c = scoped(actor,id);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">        if (leads.existsByCustomer_IdAndCompany_Id(id,actor.companyId())) throw new ApiFailure(409,&quot;CONFLICT&quot;,&quot;Customer has linked leads&quot;);</span>
+<span class="fc" id="L76">        notes.deleteByCustomer_IdAndCustomer_Company_Id(id,actor.companyId());</span>
+<span class="fc" id="L77">        customers.delete(c);</span>
+<span class="fc" id="L78">        operations.record(user,&quot;DELETE&quot;,&quot;Customer&quot;,id);</span>
+<span class="fc" id="L79">    }</span>
+    private NoteView view(CustomerNote n) {
+<span class="fc" id="L81">        return new NoteView(n.getId(),n.getText(),n.getAuthorUser().getId(),n.getCreatedAt());</span>
+    }
+    public ListPage&lt;NoteView&gt; notes(Actor actor,UUID id,int page,int size) {
+<span class="fc" id="L84">        operations.authorize(actor,&quot;notes.read&quot;,false);</span>
+<span class="fc" id="L85">        scoped(actor,id);</span>
+<span class="fc" id="L86">        return Pagination.from(notes.findByCustomer_IdAndCustomer_Company_Id(id,actor.companyId(),Pagination.request(page,size)).map(this::view));</span>
+    }
+    @Transactional
+    public NoteView addNote(Actor actor,UUID id,TextInput body) {
+<span class="fc" id="L90">        User user = operations.authorize(actor,&quot;notes.create&quot;,true);</span>
+<span class="fc" id="L91">        var note = new CustomerNote();</span>
+<span class="fc" id="L92">        note.setCustomer(scoped(actor,id));</span>
+<span class="fc" id="L93">        note.setAuthorUser(user);</span>
+<span class="fc" id="L94">        note.setText(body.text());</span>
+<span class="fc" id="L95">        note.setCreatedAt(Instant.now());</span>
+<span class="fc" id="L96">        notes.save(note);</span>
+<span class="fc" id="L97">        operations.record(user,&quot;CREATE&quot;,&quot;CustomerNote&quot;,note.getId());</span>
+<span class="fc" id="L98">        return view(note);</span>
+    }
+    @Transactional
+    public void deleteNote(Actor actor,UUID id,UUID noteId) {
+<span class="fc" id="L102">        User user = operations.authorize(actor,&quot;notes.delete&quot;,true);</span>
+<span class="fc" id="L103">        var note = notes.findByIdAndCustomer_IdAndCustomer_Company_Id(noteId,id,actor.companyId()).orElseThrow(ApiFailure::missing);</span>
+<span class="pc bpc" id="L104" title="1 of 4 branches missed.">        if (!user.getId().equals(note.getAuthorUser().getId()) &amp;&amp; !Set.of(&quot;OWNER&quot;,&quot;ADMIN&quot;).contains(user.getRole().getCode()))</span>
+<span class="fc" id="L105">            throw ApiFailure.forbidden();</span>
+<span class="fc" id="L106">        notes.delete(note);</span>
+<span class="fc" id="L107">        operations.record(user,&quot;DELETE&quot;,&quot;CustomerNote&quot;,noteId);</span>
+<span class="fc" id="L108">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

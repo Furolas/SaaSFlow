@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Notification.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.domain</a> &gt; <span class="el_source">Notification.java</span></div><h1>Notification.java</h1><pre class="source lang-java linenums">package com.saasflow.domain;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+
+@Entity
+@Table(name = &quot;notifications&quot;)
+<span class="fc" id="L9">public class Notification {</span>
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = &quot;user_id&quot;, nullable = false)
+    private User user;
+
+    @Column(name = &quot;title&quot;, length = 150, nullable = false)
+    private String title;
+
+    @Column(name = &quot;message&quot;, length = 500, nullable = false)
+    private String message;
+
+    @Column(name = &quot;read_at&quot;, nullable = true)
+    private Instant readAt;
+
+    @Column(name = &quot;created_at&quot;, nullable = false)
+    private Instant createdAt;
+
+    public UUID getId() {
+<span class="fc" id="L31">        return id;</span>
+    }
+
+    public User getUser() {
+<span class="nc" id="L35">        return user;</span>
+    }
+
+    public void setUser(User user) {
+<span class="fc" id="L39">        this.user = user;</span>
+<span class="fc" id="L40">    }</span>
+
+    public String getTitle() {
+<span class="fc" id="L43">        return title;</span>
+    }
+
+    public void setTitle(String title) {
+<span class="fc" id="L47">        this.title = title;</span>
+<span class="fc" id="L48">    }</span>
+
+    public String getMessage() {
+<span class="fc" id="L51">        return message;</span>
+    }
+
+    public void setMessage(String message) {
+<span class="fc" id="L55">        this.message = message;</span>
+<span class="fc" id="L56">    }</span>
+
+    public Instant getReadAt() {
+<span class="fc" id="L59">        return readAt;</span>
+    }
+
+    public void setReadAt(Instant readAt) {
+<span class="fc" id="L63">        this.readAt = readAt;</span>
+<span class="fc" id="L64">    }</span>
+
+    public Instant getCreatedAt() {
+<span class="fc" id="L67">        return createdAt;</span>
+    }
+
+    public void setCreatedAt(Instant createdAt) {
+<span class="fc" id="L71">        this.createdAt = createdAt;</span>
+<span class="fc" id="L72">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

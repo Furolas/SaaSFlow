@@ -39,6 +39,8 @@ Thumbs.db
 # Preserve the measured baseline test reports
 !/reports/baseline/surefire-reports/
 !/reports/baseline/failsafe-reports/
+!/reports/pre-ai-baseline/surefire-reports/
+!/reports/pre-ai-baseline/failsafe-reports/
 
 # Local credentials and temporary files
 *.pem

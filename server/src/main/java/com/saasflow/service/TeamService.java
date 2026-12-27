@@ -38,7 +38,7 @@ public class TeamService {
     }
     public ListPage<TeamView> list(Actor actor,int page,int size) {
         operations.authorize(actor,"teams.read",false);
-        return ListPage.from(teams.findByCompany_Id(actor.companyId(),ListPage.request(page,size)).map(this::view));
+        return Pagination.from(teams.findByCompany_Id(actor.companyId(),Pagination.request(page,size)).map(this::view));
     }
     public TeamView get(Actor actor,UUID id) {
         operations.authorize(actor,"teams.read",false);

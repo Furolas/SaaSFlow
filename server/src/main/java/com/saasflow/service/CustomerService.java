@@ -3,7 +3,6 @@ package com.saasflow.service;
 import com.saasflow.domain.*;
 import com.saasflow.repository.*;
 import com.saasflow.dto.CrmDtos.*;
-import com.saasflow.dto.IdentityDtos.UserView;
 import com.saasflow.exception.ApiFailure;
 import com.saasflow.security.Actor;
 import org.springframework.stereotype.Service;
@@ -37,7 +36,7 @@ public class CustomerService {
     public ListPage<CustomerView> list(Actor actor,String search,int page,int size) {
         operations.authorize(actor,"customers.read",false);
         String term = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
-        return ListPage.from(customers.search(actor.companyId(),term,ListPage.request(page,size)).map(this::view));
+        return Pagination.from(customers.search(actor.companyId(),term,Pagination.request(page,size)).map(this::view));
     }
     public CustomerView get(Actor actor,UUID id) {
         operations.authorize(actor,"customers.read",false);
@@ -84,7 +83,7 @@ public class CustomerService {
     public ListPage<NoteView> notes(Actor actor,UUID id,int page,int size) {
         operations.authorize(actor,"notes.read",false);
         scoped(actor,id);
-        return ListPage.from(notes.findByCustomer_IdAndCustomer_Company_Id(id,actor.companyId(),ListPage.request(page,size)).map(this::view));
+        return Pagination.from(notes.findByCustomer_IdAndCustomer_Company_Id(id,actor.companyId(),Pagination.request(page,size)).map(this::view));
     }
     @Transactional
     public NoteView addNote(Actor actor,UUID id,TextInput body) {

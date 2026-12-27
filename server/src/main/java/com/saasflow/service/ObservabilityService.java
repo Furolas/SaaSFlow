@@ -33,7 +33,7 @@ public class ObservabilityService {
     }
     public ListPage<NotificationView> notifications(Actor actor,int page,int size) {
         operations.authorize(actor,"notifications.read",false);
-        return ListPage.from(notifications.findByUser_IdAndUser_Company_Id(actor.userId(),actor.companyId(),ListPage.request(page,size)).map(this::view));
+        return Pagination.from(notifications.findByUser_IdAndUser_Company_Id(actor.userId(),actor.companyId(),Pagination.request(page,size)).map(this::view));
     }
     @Transactional
     public NotificationView read(Actor actor,UUID id) {
@@ -54,7 +54,7 @@ public class ObservabilityService {
     public ListPage<AuditView> audit(Actor actor,int page,int size) {
         var user = operations.authorize(actor,"audit.read",false);
         if (!Set.of("OWNER","ADMIN").contains(user.getRole().getCode())) throw ApiFailure.forbidden();
-        return ListPage.from(audit.findByCompany_Id(actor.companyId(),ListPage.request(page,size)).map(a ->
+        return Pagination.from(audit.findByCompany_Id(actor.companyId(),Pagination.request(page,size)).map(a ->
                 new AuditView(a.getId(),a.getActorUser().getId(),a.getAction(),a.getEntityType(),a.getEntityId(),a.getCreatedAt())));
     }
     public Dashboard dashboard(Actor actor) {

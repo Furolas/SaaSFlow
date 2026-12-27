@@ -39,7 +39,7 @@ pipeline {
         }
         stage('Build') {
             steps {
-                dir('web') {
+                dir('client') {
                     bat 'call npm.cmd ci'
                     bat 'call npm.cmd run build'
                 }

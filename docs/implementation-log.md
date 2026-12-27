@@ -184,3 +184,120 @@ Phase 07 follow-up to docs/prompts/07-testing.md. Changed Jenkinsfile (Environme
 ### Jenkins SCM polling — 2026-12-26
 
 Phase 07 follow-up (docs/prompts/07-testing.md). The project owner confirmed the first successful Jenkins build: all 95 tests passed. Added the declarative pollSCM trigger with schedule H/2 * * * * to Jenkinsfile. Updated docs/10-jenkins-ci.md with the build result, one-time activation and polling behavior. Verified that removing the inserted block reproduced the original Jenkinsfile byte-for-byte. No test rerun or live polling verification in this edit.
+
+### Pre-agent runtime and documentation review — 2026-12-26
+
+User-requested review before the AI experiment, using docs/prompts/07-testing.md and the web/CRM contracts as references. Added docs/pre-agent-review.md with the runtime, seven-screen verification matrix, architecture findings and proposed documentation layout. Built a temporary copy with JDK 25 and mvnw.cmd -B -ntp package -DskipTests. Started isolated loopback PostgreSQL 14, applied both Flyway migrations, checked flyway_schema_history and ran phase02-smoke.sql (BEGIN/DO/ROLLBACK). Tested the local PostgreSQL-backed API with synthetic data and navigated all seven Vue routes in headless Chrome. Backend, Vite and the dedicated development cluster were left running for the user. The full Maven suite was not rerun. No application, test, baseline or pipeline changes.
+
+
+## Historical snapshot before restructuring
+
+# AI Test Agent öncesi teknik inceleme — 26 Aralık 2026
+
+## Çalışan geliştirme ortamı
+
+Web girişi http://localhost:5173/login, API http://localhost:8080/api/v1, sağlık kontrolü http://localhost:8080/api/v1/health. Her iki süreç yalnızca loopback üzerinde dinliyor. JDK 25 ile güncel server kaynaklarının çalışma alanı dışındaki kopyasından `mvnw.cmd -B -ntp package -DskipTests` ile JAR üretildi. Vue mevcut web kaynaklarından Vite geliştirme sunucusuyla çalışıyor.
+
+5432 portundaki mevcut servis yerine 127.0.0.1:55439 üzerinde ayrı bir PostgreSQL 14 kümesi ve saasflow_dev veritabanı oluşturuldu. Uygulama veritabanı sahibi olan bir LOGIN rolüyle bağlandı. DB_URL, DB_USERNAME, DB_PASSWORD ve JWT_SECRET_BASE64 backend sürecine verildi. APP_CORS_ORIGINS iki yerel frontend origin'ini, VITE_API_BASE_URL ise çalışan API'yi gösteriyor. Spring .env dosyasını kendiliğinden okumuyor. Parola ve imza anahtarı projeye yazılmadı.
+
+Flyway geçmişinde V1 schema ve V2 catalog and plans başarılı. Hibernate validate ile başlatma tamamlandı. PostgreSQL smoke SQL işlemi BEGIN / DO / ROLLBACK ile geçti; 15 uygulama tablosu, 35 izin ve iki plan kontrol edildi. Bu koşuda ilk initdb denemesi parola dosyası olarak verilen “-” yolunu açamadı. Geçici parola dosyasıyla yeniden başlatma başarılı oldu.
+
+## Çalışan sayfalar ve kapsam
+
+| Vue rotası | Bu incelemede doğrulanan davranış |
+|---|---|
+| /login | Oturumsuz müşteri rotası girişe döndü. Hatalı parolada uyarı, doğru parolada dashboard görüldü. |
+| /dashboard | Chrome gerçek API'den gelen özet alanlarını gösterdi. API müşteri sayısı oluşturulan kayıtla eşleşti. |
+| /customers | API ile oluşturulup düzenlenen müşteri tabloda görüldü. API arama, not oluşturma, bağımsız müşteri silme, silinen kayıtta 404 ve lead bağlı müşteride 409 doğrulandı. |
+| /leads | Atanan lead oluşturuldu, API ile QUALIFIED durumuna geçirildi. Tabloda yeni durum, API'de aktivite ve atanmış kullanıcı için bildirim görüldü. |
+| /users | OWNER tarafından oluşturulan VIEWER tabloda görüldü. VIEWER müşteri okuyabildi; oluşturma isteği 403 döndü. |
+| /subscription | FREE planı ekranda görüldü. API ile FREE → PRO → FREE geçişi tamamlandı. |
+| /profile | OWNER profili görüldü, arayüzden çıkış giriş formuna döndü. |
+
+Şirket kaydı, şirket bilgisi, rol/izin kataloğu, ekip ve üyelik oluşturma, bildirim ve denetim kaydı okuma API üzerinden çalıştı. Şirket bilgisinde oturumsuz istek 401 döndü. API yazma kontrolleri ile tarayıcıda yapılan kontroller tabloda ayrı belirtilmiştir.
+
+## Hatalar, eksikler ve doğrulama sınırı
+
+- Denenen kullanıcı akışlarında tekrar üretilebilen bir uygulama hatası görülmedi. Tüm endpoint/rol kombinasyonları, her düzenleme modalı, mobil ve uzak dağıtım bu incelemede çalıştırılmadı. 95 testlik Jenkins sonucu önceki ölçümdür.
+- Web, PDD'deki yedi rotayı sağlıyor. Kayıt, şirket, rol/izin, ekip/üyelik, not/aktivite, bildirim ve denetim için bağımsız web ekranları yok. İlk OWNER API'den kaydediliyor. Kullanıcı rol filtresi yalnızca açık sayfayı süzüyor.
+- Test stratejisinde tarif edilen Excel/Apache POI veri kaynağı mevcut server test kaynakları ve POM'da bulunmuyor. Deney başlamadan önce bunun planlanan/gerçekleşen kapsam farkı olarak kayda alınması gerekir.
+- İndirilebilir tam baseline ZIP'i yerelde docs/evidence içinde mevcut. Bu incelemede Git'in izlediği baseline reports/baseline altında 190 dosyaydı; docs/evidence altındaki ZIP izlenmiyordu. Temiz checkout için tam deney arşivinin nereden alınacağını ve checksum doğrulamasını belgelemek gerekir.
+
+## Katmanlar ve bakım bulguları
+
+| Katman | Kaynak kodundaki sorumluluk ve bulgu |
+|---|---|
+| Controller | 10 sınıf. HTTP sözleşmesi, validasyon, Actor ve DTO'lar. Controller paketinde doğrudan repository/domain import'u saptanmadı. Health kendi küçük yanıt DTO'sunu kullanıyor. |
+| Service | 8 sınıf. Yazmalar, tenant kontrolleri, kota, audit ve DTO eşlemesi burada. IdentityService kayıt, JWT üretimi, üyeler ve rol izinlerini bir arada yönetiyor; izin ilişkisinde EntityManager.persist ile repository katmanını aşıyor. |
+| Repository | 15 arayüz. Tenant kapsamlı sorgu, kilit ve sayfalama burada. Beş metodun tam adına server/src içinde deklarasyon dışında çağrı bulunmadı (aşağıda). |
+| Domain | 15 JPA varlığı. Domain paketinde üst uygulama katmanlarına import bulunmadı. |
+| DTO | IdentityDtos ve CrmDtos giriş/çıkış sözleşmelerini tutuyor. CrmDtos.ListPage.request Spring Data sayfalaması ve sıralaması kuruyor; Limit.requireRoom kota istisnası üretiyor. IdentityService.list ayrıca aynı sayfa sınırını ve sıralamayı tanımlıyor. |
+| Security | Actor, RolePolicy ve SessionAuthentication principal, rol ve oturum doğrulamasını üstleniyor. SessionAuthentication kullanıcıyı repository üzerinden doğruluyor. |
+| Config | SecurityConfig güvenlik zinciri, JWT ve CORS bean'lerini kuruyor. |
+| Exception | ApiFailure ve ApiErrors iş hatalarını HTTP statüsü ve JSON hata gövdesine dönüştürüyor. Geçersiz UUID, negatif sayfa ve sayısal olmayan sayfa parametresi 400 INVALID_REQUEST verdi. |
+
+Frontend'de main.js hem router'ı oluşturuyor hem App.vue'yu içe aktarıyor. App.vue da navigationError için main.js'yi içe aktarıyor. Gelecekte bu çift yönlü bağı bir router/state modülüne ayırmak mümkün. Records.vue müşteri, lead ve kullanıcı formu, tablo, filtre ve yetki görünürlüğünü tek dosyada yönetiyor. Sonraki UI değişimlerinde modüle özel form alanlarını ayırmak bakım yükünü azaltabilir. CustomerService içindeki IdentityDtos.UserView import'u kullanılmıyor.
+
+Çağrısı bulunmayan repository metodu adayları:
+
+- CustomerNoteRepository.findAllByCustomer_Company_Id
+- LeadActivityRepository.findAllByLead_Company_Id
+- NotificationRepository.findAllByUser_Id
+- RolePermissionRepository.findAllByRole_Company_Id
+- TeamMemberRepository.findAllByTeam_Company_Id
+
+Bu bulgular deney öncesi kaynak dondurma kararından bağımsız bir bakım listesinde tutulmalı. Sorguların dış tüketicileri ve test kapsamı yeniden doğrulanarak ayrı değişiklikte değerlendirilebilir.
+
+## Belgeler ve önerilen klasör düzeni
+
+- Kök AGENTS.md, docs/01–09, docs/modules altındaki üç belge ve docs/prompts altındaki sekiz prompt, SaaSFlow-PDD içindeki karşılıklarıyla aynı içerikte. Toplam 21 çift. İki implementation-log aynı değil: paket kopyası başlangıç şablonu, kökteki docs/implementation-log.md yürütme geçmişi. docs/10-jenkins-ci.md güncel docs altında.
+- SaaSFlow-PDD/START-HERE.md ilk kurulumda dosyaları kopyalatmak için yazılmış. Tamamlanmış kurulumdan sonra tarihsel paket belgesi olarak arşivlenebilir. Şablon log ile güncel uygulama günlüğü birleştirilmemeli.
+- Tek yetkili belge ağacı olarak docs/ kullanılsın. Numaralı PDD belgeleri, docs/modules, docs/prompts ve implementation-log mevcut yollarında kalsın; AGENTS ve fazlar bu yollara referans veriyor. README üzerinden mimari, yerel başlatma, API sözleşmesi, web kapsamı, CI ve baseline'a tek bir dizin sunulsun. Paket dağıtımı gerekiyorsa SaaSFlow-PDD sürümlü bir anlık görüntü olarak üretilebilir.
+- server/ backend, web/ Vue, reports/baseline/ deneyin okunabilir kanıtı, Jenkinsfile ve kök AGENTS.md mevcut konumlarında kalsın. Mobil ayrı depoda kalmalı. Tamamlanan faz promptları deneyin izlenebilirliğini sağlıyor. server/target, web/dist ve web/node_modules yeniden üretilebilir yerel çıktılardır; baseline kanıtı ayrı saklanmalı.
+- Öneriler uygulanmadı. Uygulama, test, JaCoCo kapsamı, Jenkinsfile ve polling ayarları korunmuştur.
+
+### Pre-agent cleanup and architecture ? 2026-12-26
+
+User-requested restructuring outside the frozen AI experiment. Historical task sources and retired phase prompts remain accessible at Git revision 1ab98c6. The uncommitted pre-agent review was preserved above before consolidating docs. Verified 21 matching PDD document pairs before removal; the distribution primer and empty packaged log were obsolete. Merged requirements, mobile/release checkpoints, module rules, security/API contracts, database design, tests and CI into the six topic guides alongside this log. Reorganized README and updated AGENTS references. Retained both the evidence ZIP and reports/baseline; verified the ZIP checksum and checked tracked baseline files for changes.
+
+Frontend: web moved to client, with seven page modules, shared record and quota components, account/records/dashboard/subscription services, central HTTP, session store, router and CSS assets. The original account and overview screens were split; the shared records editor preserves its selectors. Changed the frontend directory in Jenkinsfile and the E2E launcher; all other Jenkins steps, SCM polling, Maven configuration, migrations and E2E assertions are unchanged. The local Vite dev server was restarted from client on port 5173.
+
+Backend: CrmDtos now holds quota/page values; SubscriptionService enforces capacity and Pagination creates validated page requests and maps page results. CustomerService, TeamService, LeadService, ObservabilityService and IdentityService use shared pagination. Identity registration, grants, transactions and token issuance stayed together after risk review. The five previously identified repository method candidates were left for a separate persistence review.
+
+Verification on Windows, JDK 25.0.2: client/npm.cmd run build succeeded with 41 transformed modules. server/mvnw.cmd clean verify -Pe2e exited 0 in 73 seconds. Compared JUnit test names against baseline: all 95 matched (74 Surefire, 15 IT, 6 browser); zero failures, errors or skips. All seven UI routes were also exercised in headless Chrome against the existing local development API. Confirmed the current HTML, XML and CSV reports and checked active local Markdown links. Jenkins was not invoked in this cleanup.
+
+| Metric | Initial covered/total | Current covered/total | Initial % | Current % | Delta (pp) |
+|---|---:|---:|---:|---:|---:|
+| INSTRUCTION | 4593/4731 | 4561/4697 | 97.08 | 97.10 | +0.02 |
+| LINE | 837/867 | 838/867 | 96.54 | 96.66 | +0.12 |
+| BRANCH | 138/180 | 134/172 | 76.67 | 77.91 | +1.24 |
+| METHOD | 378/398 | 377/397 | 94.97 | 94.96 | -0.01 |
+| CLASS | 78/78 | 79/79 | 100.00 | 100.00 | +0.00 |
+
+Production class and branch totals changed during restructuring. This is a pre-agent measurement; no AI-generated tests or deployment. Excel/POI remains an outstanding test-strategy item.
+
+### CRM panel redesign — 2026-12-26
+
+Updated client/src/App.vue, assets/style.css, router/index.js, Login/Dashboard/Profile/Subscription pages and shared RecordList/QuotaUsage. Added AppIcon, BrandMark and StatusBadge. The responsive shell, dashboard chart and records use real API data. Subscription plan switching asks for confirmation. Access tokens stay in reactive memory; a protected deep link or refresh returns to its requested route after authentication.
+
+User identity and BCrypt password hashes are stored in PostgreSQL users; company_id and role_id reference the tenant and role. Login issues a 30-minute JWT; SessionAuthentication checks the active user, expiry and token_version. No dedicated failed-login application logger or audit write was found in the login path. A controlled failed login returned 401 and the tenant audit total did not change. Unauthenticated /auth/me returned 401. The VIEWER E2E case verified a forbidden write returns 403. No credentials were written to logs by these checks.
+
+Windows verification: npm.cmd run build in client succeeded (44 modules). mvnw.cmd -B -ntp clean verify -Pe2e in server succeeded in 75 seconds; 74 Surefire, 15 integration and 6 Selenium tests, zero failures/errors/skips. Additional headless Chrome checks on the running development services covered password visibility, four real metric cards, badges, history navigation, refresh/login return, plan-switch cancellation, profile and mobile width at 390 px. No changes to database schema, backend API, test assertions, Jenkins configuration or baseline. The existing local development services remain available for manual inspection.
+
+### 2026-12-27 — Frontend design amendment for company registration
+
+Requested scope: include a public registration form in the shared guest layout, use the existing registration API, redirect to sign-in with confirmation and verify four registration scenarios alongside the original 95 tests.
+
+Verified the existing working-tree implementation in client/src/pages/auth/RegisterPage.vue, pages/Login.vue, router/index.js, layouts/AuthLayout.vue and services/auth.service.js against AuthenticationController, IdentityDtos.Register and IdentityService. The four fields submitted exclude confirmation and authorization data. Reviewed the four registration scenarios in CrmBrowserE2E. Updated README.md and docs/testing.md with the suite scope and results.
+
+In client, npm.cmd run build passed (47 modules). In server, .\mvnw.cmd -B -ntp clean verify -Pe2e passed in 1:05 with 74 Surefire, 15 integration and 10 Selenium tests, zero failures, errors or skips. The tests used isolated H2. No blockers.
+
+### 2026-12-27 — Existing Windows development cluster startup
+
+Added scripts/start-dev.ps1, updated .env.example and documented startup in README.md. Recovered the existing connection and JWT configuration from the running local review backend into a Git-ignored root .env with a current-user-only file ACL. The launcher starts the existing PGDATA if stopped, checks the active port, authenticates with psql and forwards Spring settings to the backend. It checks both HTTP services and reuses healthy instances.
+
+Verified powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1 against 127.0.0.1:55439/saasflow_dev. Replaced the older review backend process with the workspace backend, retained the active PostgreSQL and Vite processes, and verified authenticated SELECT 1, API health UP and HTTP 200 on /login. Repeated the launcher with services running. Checked git check-ignore and git ls-files for .env. Cold PostgreSQL start was not exercised against the live cluster.
+
+### 2026-12-27 — Final MVP verification before AI testing
+
+Ran npm.cmd run build in client and .\mvnw.cmd -B -ntp clean verify -Pe2e in server. The client built 47 modules. Maven passed 99 tests in 92 seconds with no failures, errors or skips. Checked all 95 original execution names, source layout, duplicate source files, documentation, Git exclusions, current secret values and Jenkins test selectors. The Jenkins count guard remains 95; this verification ran locally. Archived JaCoCo and JUnit evidence, test fixtures, input checksums and the per-class branch breakdown in reports/pre-ai-baseline. Updated .gitignore for those report directories, README.md, docs/testing.md and the Phase 05 screen count in docs/requirements.md. The original reports/baseline tree shows no Git changes. No changes to application code, tests, coverage configuration or development database.

@@ -1,28 +1,25 @@
 # SaaSFlow
 
-Multi-tenant SaaS CRM platform developed for Software
-Verification and Validation.
+SaaSFlow is a multi-tenant CRM developed for Software Verification and Validation. The Vue web panel and the separate mobile project share the versioned Spring REST API for identity, customers, leads, teams, subscriptions and reporting.
 
-## Technologies
+## Technology and layout
 
-- Java 25
-- Spring Boot
-- Maven
-- PostgreSQL
-- Vue.js
-- JUnit 5
-- Mockito
-- Selenium
-- JaCoCo
+- **server/** ? Java 25, Spring Boot 3.5.16, Spring Security, JPA, Flyway and PostgreSQL. Under com.saasflow, controllers call transactional services, repositories persist domain entities and DTOs define the public API. Security, configuration and exceptions have dedicated packages.
+- **client/** ? Vue 3, Vite and Vue Router. Eight pages cover registration, login, dashboard, customers, leads, users, subscription and profile. Module services share a fetch client and in-memory session.
+- **docs/** ? [requirements](docs/requirements.md), [architecture and diagrams](docs/architecture.md), [database](docs/database.md), [API and permissions](docs/api.md), [testing](docs/testing.md), [CI/CD](docs/ci-cd.md) and [implementation history](docs/implementation-log.md).
+- **reports/baseline/** ? archived JaCoCo and JUnit evidence from the initial 95-test run.
 
-## Architecture
+## Start the existing Windows development environment
 
-- server: Shared REST API
-- web: Web administration panel
-- docs: Requirements and development documentation
+From the repository root run:
 
-The REST API will also serve the separate Flutter
-mobile application.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1
+```
+
+Open http://localhost:5173/login. The launcher reads the private root `.env`, starts the existing PostgreSQL cluster if stopped, verifies an authenticated connection to `127.0.0.1:55439/saasflow_dev`, and starts the API and Vite in the background. It reuses responding services. Startup logs for processes it launches are in `tmp/dev/`. JDK 25, Node/npm and the PostgreSQL client binaries are required.
+
+Keep the root `.env` local. It uses literal, unquoted `KEY=value` lines for the five settings in `.env.example`, plus `PGDATA` (existing cluster directory) and `PG_BIN` (PostgreSQL binaries directory). The launcher supplies the Spring settings to the backend process. A bare Maven launch in another terminal requires its own environment as described below.
 
 ## Running the backend
 
@@ -58,7 +55,7 @@ Set-Location server
 
 For multiple browser clients, separate exact origins (scheme, host and port) with commas. An empty list allows same-origin use only in browsers. The API uses bearer tokens and requires no cross-origin cookies.
 
-In a second PowerShell window, register the company and its first OWNER. Enter a new email address and a password of 8–72 UTF-8 bytes. The command displays only the returned account profile.
+Open http://localhost:5173/register to create a company and its first OWNER. After confirmation, sign in with the registered email and password. To register through the API instead, use a second PowerShell window. Enter a new email address and a password of 8–72 UTF-8 bytes. The command displays only the returned account profile.
 
 ```powershell
 $registration = @{
@@ -74,3 +71,31 @@ try {
     $registration.Remove('password')
 }
 ```
+
+## Running the frontend
+
+From the repository root, with Node 20.19+ on 20.x or Node 22.12+:
+
+```powershell
+Set-Location client
+npm.cmd ci
+npm.cmd run dev -- --port 5173 --strictPort
+```
+
+Open http://localhost:5173/login. Public routes are /login and /register. Authenticated routes are /dashboard, /customers, /leads, /users, /subscription and /profile. The API defaults to http://localhost:8080/api/v1. For another API origin, set VITE_API_BASE_URL before starting Vite or building. Use npm.cmd run build for the production bundle in client/dist. The static host must serve index.html for Vue Router history routes.
+
+## Tests, coverage and Jenkins
+
+From server, use the JDK 25 Maven Wrapper. JUnit 5 and Mockito tests run with Surefire. Spring integration tests use Failsafe and an isolated H2 profile. Install the client dependencies first and provide Chrome for the optional Selenium profile.
+
+The full browser-enabled suite includes four company registration scenarios alongside the original 95 tests. It verifies owner sign-in after registration, invalid fields, password confirmation and duplicate email handling.
+
+```powershell
+.\mvnw.cmd test
+.\mvnw.cmd verify
+.\mvnw.cmd clean verify -Pe2e
+```
+
+The last command runs all three groups and writes JaCoCo HTML, XML and CSV under server/target/site/jacoco. Compare with the [immutable baseline](reports/baseline/README.md). The Windows Jenkins pipeline polls Git, builds client and server, runs each group once, then publishes coverage and JUnit results. The AI Test Agent and deployment gate are planned phases; see the [CI/CD guide](docs/ci-cd.md).
+
+The [v1.0 pre-AI verification report](reports/pre-ai-baseline/README.md) records the 99-test run and backend coverage by class.

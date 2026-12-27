@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package com.saasflow.controller;
+
+import com.saasflow.dto.IdentityDtos.*;
+import com.saasflow.security.Actor;
+import com.saasflow.service.IdentityService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import java.util.*;
+
+@RestController
+@RequestMapping(&quot;/api/v1&quot;)
+public class UserController {
+    private final IdentityService identity;
+<span class="fc" id="L16">    public UserController(IdentityService identity) { this.identity = identity; }</span>
+
+    @GetMapping(&quot;/users&quot;)
+    public Users list(@AuthenticationPrincipal Actor actor, @RequestParam(defaultValue=&quot;0&quot;) int page, @RequestParam(defaultValue=&quot;20&quot;) int size) {
+<span class="fc" id="L20">        return identity.list(actor, page, size);</span>
+    }
+
+    @GetMapping(&quot;/users/{id}&quot;)
+    public UserView user(@AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+<span class="nc" id="L25">        return identity.user(actor, id);</span>
+    }
+
+    @PostMapping(&quot;/users&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserView create(@AuthenticationPrincipal Actor actor, @Valid @RequestBody CreateUser body) {
+<span class="fc" id="L31">        return identity.create(actor, body);</span>
+    }
+
+    @PutMapping(&quot;/users/{id}&quot;)
+    public UserView update(@AuthenticationPrincipal Actor actor, @PathVariable UUID id, @Valid @RequestBody UpdateUser body) {
+<span class="fc" id="L36">        return identity.update(actor, id, body);</span>
+    }
+
+    @DeleteMapping(&quot;/users/{id}&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deactivate(@AuthenticationPrincipal Actor actor, @PathVariable UUID id) {
+<span class="fc" id="L42">        identity.deactivate(actor, id);</span>
+<span class="fc" id="L43">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

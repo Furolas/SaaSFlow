@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="tr"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthenticationController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">saasflow</a> &gt; <a href="index.source.html" class="el_package">com.saasflow.controller</a> &gt; <span class="el_source">AuthenticationController.java</span></div><h1>AuthenticationController.java</h1><pre class="source lang-java linenums">package com.saasflow.controller;
+
+import com.saasflow.dto.IdentityDtos.*;
+import com.saasflow.security.Actor;
+import com.saasflow.service.IdentityService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import java.util.*;
+
+@RestController
+@RequestMapping(&quot;/api/v1&quot;)
+public class AuthenticationController {
+    private final IdentityService identity;
+<span class="fc" id="L16">    public AuthenticationController(IdentityService identity) { this.identity = identity; }</span>
+
+    @PostMapping(&quot;/auth/register&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    public Session register(@Valid @RequestBody Register body) {
+<span class="fc" id="L21">        return identity.register(body);</span>
+    }
+
+    @PostMapping(&quot;/auth/login&quot;)
+    public Session login(@Valid @RequestBody Login body) {
+<span class="fc" id="L26">        return identity.login(body);</span>
+    }
+
+    @PostMapping(&quot;/auth/logout&quot;)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@AuthenticationPrincipal Actor actor) {
+<span class="fc" id="L32">        identity.logout(actor);</span>
+<span class="fc" id="L33">    }</span>
+
+    @GetMapping(&quot;/auth/me&quot;)
+    public Profile me(@AuthenticationPrincipal Actor actor) {
+<span class="fc" id="L37">        return identity.me(actor);</span>
+    }
+
+    @PatchMapping(&quot;/auth/me&quot;)
+    public Profile rename(@AuthenticationPrincipal Actor actor, @Valid @RequestBody Rename body) {
+<span class="fc" id="L42">        return identity.rename(actor, body);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.14.202510111229</span></div></body></html>

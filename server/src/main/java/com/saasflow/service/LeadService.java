@@ -43,10 +43,10 @@ public class LeadService {
     }
     public ListPage<LeadView> list(Actor actor,LeadStatus status,int page,int size) {
         operations.authorize(actor,"leads.read",false);
-        var paging = ListPage.request(page,size);
+        var paging = Pagination.request(page,size);
         var result = status == null ? leads.findByCompany_Id(actor.companyId(),paging)
                 : leads.findByCompany_IdAndStatus(actor.companyId(),status.name(),paging);
-        return ListPage.from(result.map(this::view));
+        return Pagination.from(result.map(this::view));
     }
     public LeadView get(Actor actor,UUID id) {
         operations.authorize(actor,"leads.read",false);
@@ -142,7 +142,7 @@ public class LeadService {
     public ListPage<ActivityView> activities(Actor actor,UUID id,int page,int size) {
         operations.authorize(actor,"activities.read",false);
         scoped(actor,id);
-        return ListPage.from(activities.findByLead_IdAndLead_Company_Id(id,actor.companyId(),ListPage.request(page,size)).map(this::view));
+        return Pagination.from(activities.findByLead_IdAndLead_Company_Id(id,actor.companyId(),Pagination.request(page,size)).map(this::view));
     }
     @Transactional
     public ActivityView addActivity(Actor actor,UUID id,TextInput body) {

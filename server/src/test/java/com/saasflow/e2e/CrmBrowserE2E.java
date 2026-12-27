@@ -48,7 +48,7 @@ class CrmBrowserE2E {
         Path log = Path.of("target/e2e-preview.log").toAbsolutePath();
         preview = new ProcessBuilder("node", "e2e-preview.mjs", "http://127.0.0.1:" + port, ready.toString(),
                 System.getProperty("e2e.webPort", "4175"))
-                .directory(Path.of("../web").toFile()).redirectErrorStream(true)
+                .directory(Path.of("../client").toFile()).redirectErrorStream(true)
                 .redirectOutput(log.toFile()).start();
         new FluentWait<>(preview).withTimeout(Duration.ofSeconds(90)).until(process -> {
             if (!process.isAlive()) throw new IllegalStateException("Vite exited with " + process.exitValue() + ". See " + log);
@@ -115,6 +115,67 @@ class CrmBrowserE2E {
         By rows = By.cssSelector("[data-testid^='" + screen + "-row-']");
         return wait.until(refreshed(d -> d.findElements(rows).stream()
                 .filter(element -> element.getText().contains(expectedText)).findFirst().orElse(null)));
+    }
+
+    private void fillRegistration(String email, String password, String confirmation) {
+        control("create-account").click();
+        control("register-company").sendKeys("Registered Company");
+        control("register-name").sendKeys("Registered Owner");
+        control("register-email").sendKeys(email);
+        control("register-password").sendKeys(password);
+        control("register-confirm").sendKeys(confirmation);
+    }
+
+    @Test
+    void registeredOwnerCanSignInToNewCompany() {
+        String email = UUID.randomUUID() + "@example.test";
+        fillRegistration(email, PASSWORD, PASSWORD);
+        control("register-submit").click();
+
+        assertTrue(wait.until(textToBe(id("register-success"), "Account created. Sign in to your workspace.")));
+        login(email, PASSWORD);
+        navigate("profile");
+        assertTrue(wait.until(textToBePresentInElementLocated(By.cssSelector(".identity-card"), email)));
+        assertTrue(wait.until(textToBePresentInElementLocated(By.cssSelector(".identity-card .badge"), "OWNER")));
+    }
+
+    @Test
+    void invalidRegistrationRequiresFieldsValidEmailAndByteLimitedPassword() {
+        control("create-account").click();
+        control("register-submit").click();
+        assertTrue(control("register-company").getDomProperty("validationMessage").length() > 0);
+
+        control("register-company").sendKeys("Company Example");
+        control("register-name").sendKeys("Member Example");
+        WebElement email = control("register-email");
+        email.sendKeys("invalid");
+        control("register-submit").click();
+        assertFalse(email.getDomProperty("validationMessage").isEmpty());
+
+        email.clear();
+        email.sendKeys(UUID.randomUUID() + "@example.test");
+        String overLimit = "\u00e9".repeat(37);
+        control("register-password").sendKeys(overLimit);
+        control("register-confirm").sendKeys(overLimit);
+        control("register-submit").click();
+        assertTrue(wait.until(textToBe(id("register-error"), "Use a password of 8 to 72 UTF-8 bytes.")));
+        assertEquals(origin + "/register", driver.getCurrentUrl());
+    }
+
+    @Test
+    void differentConfirmationPreventsRegistration() {
+        fillRegistration(UUID.randomUUID() + "@example.test", PASSWORD, "other-password");
+        control("register-submit").click();
+        assertTrue(wait.until(textToBe(id("register-error"), "Passwords do not match.")));
+        assertEquals(origin + "/register", driver.getCurrentUrl());
+    }
+
+    @Test
+    void duplicateRegistrationShowsEmailConflict() {
+        fillRegistration(ownerEmail, PASSWORD, PASSWORD);
+        control("register-submit").click();
+        assertTrue(wait.until(textToBe(id("register-error"), "This email is already registered.")));
+        assertEquals(origin + "/register", driver.getCurrentUrl());
     }
 
     @Test

@@ -6,7 +6,6 @@ import com.saasflow.exception.ApiFailure;
 import com.saasflow.repository.*;
 import com.saasflow.security.*;
 import jakarta.persistence.EntityManager;
-import org.springframework.data.domain.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
@@ -160,9 +159,7 @@ public class IdentityService {
     }
     public Users list(Actor actor,int page,int size) {
         operations.authorize(actor,"users.read",false);
-        if (page < 0 || size < 1 || size > 100 || (long)page * size > Integer.MAX_VALUE) throw ApiFailure.invalid();
-        var order = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id"));
-        var result = users.findByCompany_Id(actor.companyId(), PageRequest.of(page,size,order));
+        var result = users.findByCompany_Id(actor.companyId(), Pagination.request(page, size));
         return new Users(result.stream().map(IdentityService::view).toList(),page,size,result.getTotalElements(),result.getTotalPages());
     }
     private void manageable(User actor, String role) {

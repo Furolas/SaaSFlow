@@ -3,7 +3,6 @@ package com.saasflow.service;
 import com.saasflow.domain.*;
 import com.saasflow.repository.*;
 import com.saasflow.dto.CrmDtos.*;
-import com.saasflow.dto.IdentityDtos.UserView;
 import com.saasflow.exception.ApiFailure;
 import com.saasflow.security.Actor;
 import org.springframework.stereotype.Service;
@@ -53,7 +52,10 @@ public class SubscriptionService {
     }
     // Called inside the tenant's locked write transaction.
     void requireCapacity(UUID company, Resource resource) {
-        usage(company,subscriptions.findByCompany_Id(company).getPlan(),resource).requireRoom();
+        var limit = usage(company, subscriptions.findByCompany_Id(company).getPlan(), resource);
+        if (limit.used() >= limit.max()) {
+            throw new ApiFailure(409, "QUOTA_EXCEEDED", "Plan limit reached");
+        }
     }
     public List<PlanView> plans(Actor actor) {
         operations.authorize(actor,"plans.read",false);
