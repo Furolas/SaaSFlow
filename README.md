@@ -23,6 +23,10 @@ Keep the root `.env` local. It uses literal, unquoted `KEY=value` lines for the 
 
 ## Running the backend
 
+For the hosted backend, configure a Docker Web Service in Frankfurt with `server` as its root and a direct Neon PostgreSQL connection. The image activates the production profile and reads Render's port. The [manual deployment guide](docs/deployment.md) lists the dashboard settings, environment variables and first-start checks.
+
+Build the Vue client with `VITE_API_BASE_URL=https://<service>.onrender.com/api/v1`. Add the frontend's public HTTPS origin to the backend's `APP_CORS_ORIGINS`. The future native Flutter client will use the same HTTPS API base and bearer-token contract.
+
 Use JDK 25 and run the Maven Wrapper from `server/`. Set `JAVA_HOME` to the JDK directory. For PostgreSQL, supply `DB_URL` (a PostgreSQL JDBC URL), `DB_USERNAME` and `DB_PASSWORD` in the process environment. The database account needs permission to create the application tables in the target schema.
 
 Set `JWT_SECRET_BASE64` to the Base64 encoding of at least 32 random bytes, supplied through the runtime environment. Run `.\mvnw.cmd spring-boot:run` to apply Flyway migrations and start the API. Hibernate validates the migrated schema on startup.
