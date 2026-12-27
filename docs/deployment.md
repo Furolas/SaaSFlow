@@ -1,5 +1,26 @@
 # Manual backend deployment on Render and Neon
 
+## Production results · 27 December 2026
+
+| Component | Verified deployment |
+|---|---|
+| Backend | Java 25, Spring Boot and Docker on Render Free in Frankfurt (0.1 CPU, 512 MB RAM). Branch `java-rewrite`, commit `a69ada4`. First successful deploy 3 min 10 s, last successful deploy 2 min 32 s. Tomcat listened on port 10000. |
+| API | Base URL `https://saasflow-api-jiz4.onrender.com/api/v1`. `GET /api/v1/health` returned `{"status":"UP"}`. |
+| Database | Neon PostgreSQL 18.7 in Frankfurt, branch `production`, database `neondb`. Flyway successfully applied V1 and V2. The schema contained 15 application tables and one Flyway history table. A PostgreSQL version compatibility warning from Flyway appeared during startup; the application started successfully. |
+| Web | Vue 3 and Vite on Render Static Site at https://saasflow-web.onrender.com. The production build succeeded and the first deploy took 18.7 s. The SPA rewrite routed `/*` to `/index.html`. `VITE_API_BASE_URL` pointed to the production API base above. |
+
+**CORS incident.** The first login from the live web app encountered a CORS error. The backend's `APP_CORS_ORIGINS` was updated to include the localhost frontend origin and `https://saasflow-web.onrender.com`. The first manual redeploy was canceled because it was taking too long. The subsequent deployment triggered by the environment change succeeded, and login and dashboard access worked on the live site.
+
+| Manual smoke check | Observed result |
+|---|---|
+| Localhost frontend using the remote API | Registration and login succeeded. Customer creation and editing, lead creation and customer deletion succeeded. An attempt to delete a customer with a linked lead was rejected. |
+| Production frontend | Login and dashboard access succeeded. A customer and a lead were created. |
+| Neon SQL Editor | User, customer and lead records were present in the production database. |
+
+**Prior automated verification.** All 99 tests passed in the earlier run (74 Surefire, 15 integration and 10 Selenium). These counts come from pre-deployment verification. The production checks above were manual.
+
+**Operating status.** Render Auto-Deploy is off. Jenkins CI is in place. Automated CD and AI-assisted test generation are planned for separate phases. Render Free cold starts can delay the first API request after inactivity.
+
 ## Neon
 
 Create a PostgreSQL project in Frankfurt (AWS eu-central-1). Select the intended branch, an empty application database and its owner role. In **Connect**, select the direct connection with pooling disabled. Flyway and the application's small Hikari pool share this endpoint. The role needs schema creation and table ownership privileges in the target database. [Neon connection guide](https://neon.com/docs/connect/connect-from-any-app)

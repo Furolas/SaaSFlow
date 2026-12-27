@@ -311,3 +311,9 @@ Ran server/mvnw.cmd -B -ntp clean verify -Pe2e on Windows. All 99 tests passed (
 ### 2026-12-27 — Shared API deployment readiness review
 
 Reviewed the existing Java 25 Docker build, prod profile, environment bindings, CORS, health endpoint and migration setup. Updated README.md and docs/deployment.md with Vue hosting settings and the shared HTTPS base URL and bearer-token contract for a future native client. Built Vue into a temporary directory with a placeholder VITE_API_BASE_URL and verified that the generated JavaScript contained it (47 modules). Ran server/mvnw.cmd -B -ntp clean verify -Pe2e against isolated H2: 74 Surefire, 15 integration and 10 Selenium cases passed with zero failures, errors or skips. This review performed no cloud deployment.
+
+### 2026-12-27 — Manual production deployment completed
+
+The project owner confirmed the Frankfurt production deployment of backend revision `a69ada4` from `java-rewrite`. Render served the Vue app and Spring API. The API health response was `{"status":"UP"}`. Neon SQL Editor confirmed user, customer and lead records, 15 application tables and the Flyway history table. Flyway V1 and V2 succeeded with a PostgreSQL 18.7 compatibility warning. After the CORS origin update, a slow manual redeploy was canceled and the environment-triggered deployment succeeded.
+
+Updated README.md, docs/deployment.md and this log from the owner's deployment and smoke-test results. The deployment guide records timings, the customer deletion check, the live web checks and the cold-start limitation. The 99/99 automated result belongs to the earlier test run. The owner identified the same monorepo as the location for future Flutter development, superseding the earlier separate-repository plan. Both clients will access Neon through the shared Spring API. Render Auto-Deploy is off; automated CD and AI-assisted testing remain future phases.

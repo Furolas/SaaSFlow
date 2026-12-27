@@ -1,6 +1,12 @@
 # SaaSFlow
 
-SaaSFlow is a multi-tenant CRM developed for Software Verification and Validation. The Vue web panel and the separate mobile project share the versioned Spring REST API for identity, customers, leads, teams, subscriptions and reporting.
+SaaSFlow is a multi-tenant CRM developed for Software Verification and Validation. The Vue web panel uses the Spring REST API backed by Neon PostgreSQL. The December 2026 project plan places the future Flutter client in the same monorepo, using the same API.
+
+## Live deployment · 27 December 2026
+
+The first manual production release runs in Frankfurt. Render serves the Vue site and the Java 25 API from deployment revision `a69ada4` on `java-rewrite` for the backend. The health endpoint returned `{"status":"UP"}`, and the live web smoke test confirmed login, dashboard access, customer creation and lead creation. The free backend can take longer to respond to the first request after inactivity.
+
+[Live web app](https://saasflow-web.onrender.com) · [API health](https://saasflow-api-jiz4.onrender.com/api/v1/health) · [Deployment results](docs/deployment.md#production-results--27-december-2026)
 
 ## Technology and layout
 
