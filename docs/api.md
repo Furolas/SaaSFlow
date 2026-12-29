@@ -73,9 +73,9 @@ Register company+owner transactionally, never elevated role supplied by user. BC
 | users.read, users.create, users.update, users.delete | Y | Y | - | - |
 | roles.read, permissions.read | Y | Y | - | - |
 | roles.update | Y | - | - | - |
-| teams.read | Y | Y | Y | Y |
+| teams.read | Y | Y | - | - |
 | teams.create, teams.update, teams.delete, teams.members.manage | Y | Y | - | - |
-| plans.read, subscription.read | Y | Y | Y | Y |
+| plans.read, subscription.read | Y | Y | - | - |
 | subscription.update | Y | - | - | - |
 | audit.read | Y | Y | - | - |
 | notifications.read, notifications.update, profile.read, profile.update | Y | Y | Y | Y |

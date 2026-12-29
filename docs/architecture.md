@@ -9,7 +9,7 @@ Backend source lives under server/src/main/java/com/saasflow. Flyway migrations 
 - Java server may serve independent Vue dev server via configured CORS. Production HTTPS, explicit allowed web origins; no wildcard credentials. Remote backend address configured on both clients; mobile production requires HTTPS, Android network permission. Set up remote hosting early enough to demo. No provider choice or payment commitment assumed.
 - API version /api/v1. Consistent DTOs and error schema; pagination. Time UTC, monetary BigDecimal with scale 2. UUIDs serialized as strings.
 - Web Vue 3, Vite, Vue Router, reactive session store, fetch, lightweight CSS. Reuse original visual language if available but do not depend on old Node API. Use no fixed data in final app.
-- Flutter separate repository: shared API contract copied/versioned with SHA reference, Dart models and client services, repositories, state providers, screens; secure token storage, Android first. Do not create mobile code in YMG-SaaS.
+- Flutter for Android belongs in mobile/ in YMG-SaaS. Keep the mobile PDD in docs/mobile/ and reference the shared API contract and backend revision. Plan Dart models, API repositories, state providers, screens and secure token storage.
 
 ## Implemented package boundaries
 
@@ -23,7 +23,7 @@ flowchart LR
   Router --> Session[Reactive session in memory]
   HTTP --> Session
   HTTP --> Security[Spring Security and JWT]
-  Mobile[Separate mobile client] --> Security
+  Mobile[Android client in mobile/] --> Security
   Security --> Controller --> Service --> Repository --> PostgreSQL
   Controller --> DTO
   Repository --> Domain

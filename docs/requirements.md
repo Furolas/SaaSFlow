@@ -1,7 +1,7 @@
 # SaaSFlow — Project overview (PDD)
 
 ## Goal and scope
-One multi-tenant CRM platform for two course projects. YMG-SaaS contains shared Java backend, simplified Vue web, Java tests and shared requirements. A separate Mobil-SaaS repository contains Flutter/Dart mobile and its PDD records. Both use the same remote REST API and PostgreSQL database. No duplicated backend.
+One multi-tenant CRM platform for two course projects. YMG-SaaS contains shared Java backend, simplified Vue web, Java tests and shared requirements. The same repository reserves mobile/ for the Android Flutter/Dart client and [docs/mobile/](mobile/01-project-overview.md) for its PDD. Both use the same remote REST API and PostgreSQL database. No duplicated backend.
 
 Mobile mandatory requirements (from course announcement): at least 15 meaningful relational tables/collections and 15 distinct screens, online CRUD using remote backend, register/login/logout, session management, multi-role and operation-level authorization enforced server-side, Android or iOS (Android selected), responsive and loading/error/empty states, PDD docs and recorded prompts before coding. Java and JUnit are required by the verification course as reported by user; full official web grading rubric was not supplied. Test approaches are based on the provided JUnit/Mockito/H2/Selenium lab examples.
 
@@ -40,7 +40,7 @@ IDs are stable for test traceability. All IDs are UUID unless documented otherwi
 
 Web has eight routes: /login and /register (public), /dashboard, /customers, /leads, /users, /subscription, /profile. Compact left sidebar, top header company/user, clean blue/neutral palette, no unnecessary cards or filler. Customers/Leads/Users use table, search or relevant filter, create/edit modal and delete confirmation; show errors and success. Dashboard counts with status summaries. Subscription shows plan and quota usage; switch only OWNER. Profile view/name edit/logout. Login accepts email and password. Public registration requires company name, full name, email, password and confirmation. The server assigns the tenant, OWNER role and FREE subscription. A successful registration redirects to login with a confirmation message. Guard routes and menus using backend /auth/me; restore access state on navigation; 401 clears session and redirects. All routes use real API. Accessibility: labels, keyboard controls, focus, contrast, tables responsive horizontally, no icon-only destructive action without accessible name.
 
-Mobile (separate Flutter repo) at least 19 distinct navigable screens: Login, Register, Dashboard, Customer List, Customer Detail (notes), Customer Form, Lead List, Lead Detail (activities), Lead Form, User List, User Form, Role Management, Team List, Team Detail (members), Team Form, Subscription, Notifications, Profile, Audit Logs. Forms reused for edit/create, count as one screen each. Team members and notes managed inside detail screens. Real routes/screen widgets, no artificial duplicates. Navigation bottom tabs for dashboard/customers/leads/profile, drawer or menu for role-authorized management. Apply same design colors and terminology, handle loading, retryable errors, empty lists, validation, responsive phone sizes, confirmation for destructive operations. Keep mobile contract version linked to backend commit. Verify on Android emulator or device with remote backend, not solely localhost/mock.
+Mobile (Flutter in mobile/) at least 19 distinct navigable screens: Login, Register, Dashboard, Customer List, Customer Detail (notes), Customer Form, Lead List, Lead Detail (activities), Lead Form, User List, User Form, Role Management, Team List, Team Detail (members), Team Form, Subscription, Notifications, Profile, Audit Logs. Forms reused for edit/create, count as one screen each. Team members and notes managed inside detail screens. Real routes/screen widgets, no artificial duplicates. Navigation bottom tabs for dashboard/customers/leads/profile, drawer or menu for role-authorized management. Apply same design colors and terminology, handle loading, retryable errors, empty lists, validation, responsive phone sizes, confirmation for destructive operations. Keep mobile contract version linked to backend commit. Verify on Android emulator or device with remote backend, not solely localhost/mock.
 
 # CRM module implementation checkpoints (Phase 04)
 Use FR-04–07, docs/database.md, docs/api.md and docs/testing.md as normative specifications.
@@ -58,7 +58,7 @@ Implement FR-13–15. Successful CRM/admin mutations emit audit rows in the same
 
 # 10-day accelerated roadmap
 
-Complete shared backend and simplified web first; mobile work separate. Historical phase prompts are available in Git at revision 1ab98c6. Read dependencies and previous results before changes. Stop after requested phase; confirm tests and review. Commit only at user request.
+Complete shared backend and simplified web first; mobile work follows in mobile/. Historical phase prompts are available in Git at revision 1ab98c6. Read dependencies and previous results before changes. Stop after requested phase; confirm tests and review. Commit only at user request.
 
 | Phase/day | Deliverables and exit gate |
 |---|---|
@@ -67,7 +67,7 @@ Complete shared backend and simplified web first; mobile work separate. Historic
 | 03 / day 2 | Register, login, logout, company, roles/users, security and permission enforcement; auth/tenant/role tests pass. FREE defaults and quota helper exist before user create. |
 | 04 / days 3–4 | Customers, notes, leads, activities, teams, subscriptions/quotas, notifications/audit/dashboard; each endpoint validated and tested. |
 | 05 / day 5 | Vue 8-screen web with real API, build, smoke tests; remote API deploy/test preparation. |
-| 06 / days 6–8 | Separate mobile repo Flutter 19 screens, PDD copy/reference, Android, remote deploy and integration. |
+| 06 / days 6–8 | Flutter in mobile/, 19 screens, PDD in docs/mobile/, Android, remote deploy and integration. |
 | 07 / day 9 | Excel, parameterized, mock and integration gaps, Selenium, JaCoCo baseline (95 passing tests, 96.54% line, 76.67% branch), up to three additive AI test cycles (>=90% branch), Jenkins automatic deployment gate and defect report per [the test strategy](testing.md). |
 | 08 / day 10 | Acceptance checklist, demo, documentation, fix blockers, verify real results. |
 
@@ -75,9 +75,9 @@ Prioritize mandatory auth, 15 tables, >=15 mobile screens, online integration, P
 
 ## Remaining delivery work
 
-# Phase 06 — Mobile (run in separate Mobil-SaaS repository only)
-Copy/version shared docs and record backend repository/commit; create Flutter Android project (Dart) with core/models/services/repositories/providers/screens/widgets; 19 defined distinct screens, navigation and real remote HTTPS REST API. Auth token secure storage, permission-aware navigation, loading/error/empty, responsive layouts. Implement CRUD and nested operations against actual backend, not static mock data in final app. Use separate mobile-specific AGENTS.md consistent with shared rules; add widget/unit and integration smoke; run flutter analyze/test and Android build and device test, document actual results. Record PDD prompts per module and reference exact API contract. Never change backend without matching documented change in web repository.
+# Phase 06 — Mobile (YMG-SaaS mobile/)
+Reference shared docs and record the backend commit; create Flutter Android project (Dart) with core/models/services/repositories/providers/screens/widgets; 19 defined distinct screens, navigation and real remote HTTPS REST API. Auth token secure storage, permission-aware navigation, loading/error/empty, responsive layouts. Implement CRUD and nested operations against actual backend, not static mock data in final app. Follow the root AGENTS.md and docs/mobile/; add widget/unit and integration smoke; run flutter analyze/test and Android build and device test, document actual results. Record PDD prompts per module and reference exact API contract. Never change backend without a documented shared contract change.
 
 # Phase 08 — Release checks
-Compare FR-01–16 and course checklist against actual implementation. Build server and client, verify tests, verify remote endpoint and Android if mobile repo available; document counts and real results, setup steps, environment example, known issues and exact evidence. Keep README truthful, no credentials, no force push or unsolicited Git operations. Provide a short report and stop.
+Compare FR-01–16 and course checklist against actual implementation. Build server and client, verify tests, verify remote endpoint and Android when the mobile client is available; document counts and real results, setup steps, environment example, known issues and exact evidence. Keep README truthful, no credentials, no force push or unsolicited Git operations. Provide a short report and stop.
 Check the Phase 07 baseline, cycle reports and deployment gate in docs/testing.md before Jenkins automatically deploys the verified artifact. If any acceptance criterion lacks passing evidence, issue the failure report and block deployment.
